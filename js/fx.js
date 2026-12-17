@@ -44,35 +44,9 @@ function initThemeToggle() {
 }
 
 // ============================================================================
-// 2. STAT COUNT-UP (200+, 16, 2, 3×)
+// 2. STAT COUNT-UP — now lives in motion.js (anime.js). If that module can't
+//    load, the numbers simply keep their final values from the HTML.
 // ============================================================================
-function initCountUp() {
-  const nums = document.querySelectorAll("[data-countup]");
-  if (!nums.length || reduceMotion.matches || typeof IntersectionObserver === "undefined") return;
-
-  const run = el => {
-    const target = Number(el.dataset.countup) || 0;
-    const duration = 1400 + Math.min(target, 200) * 2;
-    const start = performance.now();
-    const tick = now => {
-      const t = Math.min(1, (now - start) / duration);
-      const eased = 1 - Math.pow(2, -10 * t); // easeOutExpo
-      el.textContent = String(Math.round(target * (t === 1 ? 1 : eased)));
-      if (t < 1) requestAnimationFrame(tick);
-    };
-    requestAnimationFrame(tick);
-  };
-
-  nums.forEach(el => { el.textContent = "0"; });
-  const io = new IntersectionObserver((entries, obs) => {
-    entries.forEach(entry => {
-      if (!entry.isIntersecting) return;
-      obs.unobserve(entry.target);
-      run(entry.target);
-    });
-  }, { threshold: 0.6 });
-  nums.forEach(el => io.observe(el));
-}
 
 // ============================================================================
 // 3. "HOW I WORK" — PREMIERE TIMELINE
@@ -122,9 +96,22 @@ function initWorkTimeline() {
   const markers = Array.from(panel.querySelectorAll(".tl-marker"));
   const clips = Array.from(panel.querySelectorAll(".tl-clip"));
 
+  // A clip is "placed" once the playhead has reached its in-point. motion.js
+  // listens and drops it onto (or lifts it off) its track.
+  const clipStarts = clips.map(c => (parseFloat(c.style.left) || 0) / 100 + 0.004);
+  function updateClips(p) {
+    clips.forEach((clip, i) => {
+      const placed = p >= clipStarts[i];
+      if (placed === clip.classList.contains("is-placed")) return;
+      clip.classList.toggle("is-placed", placed);
+      document.dispatchEvent(new CustomEvent("timeline:clip", { detail: { clip, placed } }));
+    });
+  }
+
   let activeStep = 1;
   let shown = 0;        // playhead position actually drawn (0..1)
   let target = 0;       // position the playhead is gliding to
+  let velocity = 0;     // spring velocity, so the playhead overshoots and settles
   let manualUntil = 0;  // after a marker click, ignore scroll briefly
   let rafId = null;
   let swapTimer = null;
@@ -178,14 +165,30 @@ function initWorkTimeline() {
   function draw(p) {
     playhead.style.left = `${(p * 100).toFixed(3)}%`;
     if (timecode) timecode.textContent = formatTimecode(p);
-    const step = Math.min(STEP_COUNT, Math.floor(p * STEP_COUNT) + 1);
-    if (step !== activeStep) renderStep(step);
+    updateClips(p);
+    const step = Math.min(STEP_COUNT, Math.max(1, Math.floor(p * STEP_COUNT) + 1));
+    if (step !== activeStep) {
+      renderStep(step);
+      // A small "snap" jolt each time the playhead crosses into a new step
+      playhead.classList.remove("is-snap");
+      void playhead.offsetWidth;
+      playhead.classList.add("is-snap");
+    }
   }
 
+  // Damped spring: pulls toward the target, overshoots a touch, then settles
+  const STIFFNESS = 0.06;
+  const DAMPING = 0.78;
   function animate() {
     const diff = target - shown;
-    shown = Math.abs(diff) < 0.0005 || reduceMotion.matches ? target : shown + diff * 0.14;
-    draw(shown);
+    if (reduceMotion.matches || (Math.abs(diff) < 0.0004 && Math.abs(velocity) < 0.0004)) {
+      shown = target;
+      velocity = 0;
+    } else {
+      velocity = (velocity + diff * STIFFNESS) * DAMPING;
+      shown += velocity;
+    }
+    draw(Math.max(0, Math.min(0.999, shown)));
     rafId = shown === target ? null : requestAnimationFrame(animate);
   }
 
@@ -234,7 +237,7 @@ function initWorkTimeline() {
 // 4. ORANGE PLAY CURSOR (mouse / trackpad only)
 // ============================================================================
 const PLAY_TARGETS = ".thumbnail-stage-wrapper, [data-cursor='play'], .gallery-thumb";
-const HOVER_TARGETS = "a, button, [role='button'], .step-tab, input, select, textarea, label";
+const HOVER_TARGETS = "a, button, [role='button'], .step-tab, .tool-pill, input, select, textarea, label";
 
 function initCursor() {
   if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
@@ -247,17 +250,59 @@ function initCursor() {
   const dot = document.createElement("div");
   dot.className = "fx-cursor-dot";
   dot.setAttribute("aria-hidden", "true");
-  document.body.append(ring, dot);
+  // A short comet tail behind the dot, only visible while the mouse moves fast
+  const TRAIL = 7;
+  const trail = Array.from({ length: TRAIL }, (_, i) => {
+    const t = document.createElement("div");
+    t.className = "fx-cursor-trail";
+    t.setAttribute("aria-hidden", "true");
+    t.style.setProperty("--i", String(i));
+    return t;
+  });
+  document.body.append(...trail, ring, dot);
   document.documentElement.classList.add("has-fx-cursor");
 
   let x = -100, y = -100, rx = -100, ry = -100;
   let visible = false;
+  const tp = trail.map(() => ({ x: -100, y: -100 }));
+  let speed = 0;
+  let lastX = x, lastY = y;
+
+  const hide = () => {
+    visible = false;
+    ring.classList.remove("is-down");
+    document.documentElement.classList.remove("fx-cursor-on");
+  };
+  // Embedded players (Drive/YouTube iframes) keep the mouse to themselves and show
+  // their own cursor, so ours steps aside instead of freezing at the player's edge
+  const isPlayer = el => el instanceof HTMLIFrameElement;
+  let frameCount = 0;
 
   const loop = () => {
+    // A player can also open under a mouse that isn't moving (no event fires then)
+    // and a dialog can cover a card, so re-check what is really below the cursor
+    if (visible && ++frameCount % 10 === 0) {
+      const under = document.elementFromPoint(x, y);
+      if (isPlayer(under)) hide(); else updateState(under);
+    }
+
     rx += (x - rx) * 0.2;
     ry += (y - ry) * 0.2;
     ring.style.transform = `translate3d(${rx}px, ${ry}px, 0)`;
     dot.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+
+    // Each trail dot chases the one ahead of it; fade with mouse speed
+    speed += (Math.hypot(x - lastX, y - lastY) - speed) * 0.25;
+    lastX = x; lastY = y;
+    const strength = Math.min(1, speed / 28);
+    tp.forEach((p, i) => {
+      const lead = i === 0 ? { x, y } : tp[i - 1];
+      p.x += (lead.x - p.x) * 0.45;
+      p.y += (lead.y - p.y) * 0.45;
+      const el = trail[i];
+      el.style.transform = `translate3d(${p.x}px, ${p.y}px, 0) scale(${1 - i / TRAIL})`;
+      el.style.opacity = String(strength * (1 - i / TRAIL) * 0.55);
+    });
     requestAnimationFrame(loop);
   };
   requestAnimationFrame(loop);
@@ -273,9 +318,12 @@ function initCursor() {
   document.addEventListener("pointermove", e => {
     if (e.pointerType !== "mouse") return;
     x = e.clientX; y = e.clientY;
+    if (isPlayer(e.target)) { hide(); return; }
     if (!visible) {
       visible = true;
       rx = x; ry = y;
+      lastX = x; lastY = y;
+      tp.forEach(p => { p.x = x; p.y = y; });
       document.documentElement.classList.add("fx-cursor-on");
     }
     updateState(e.target instanceof Element ? e.target : null);
@@ -288,10 +336,7 @@ function initCursor() {
 
   document.addEventListener("pointerdown", () => ring.classList.add("is-down"));
   document.addEventListener("pointerup", () => ring.classList.remove("is-down"));
-  document.documentElement.addEventListener("mouseleave", () => {
-    visible = false;
-    document.documentElement.classList.remove("fx-cursor-on");
-  });
+  document.documentElement.addEventListener("mouseleave", hide);
 }
 
 // ============================================================================
@@ -421,6 +466,5 @@ initThemeToggle();
 initMagnetic();
 initScrollProgress();
 initFloatingWhatsApp();
-initCountUp();
 initWorkTimeline();
 initCursor();

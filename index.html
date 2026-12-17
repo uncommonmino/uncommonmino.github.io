@@ -37,6 +37,7 @@
   <!-- Canonical URL & Google Fonts Preconnect (High-performance font loading) -->
   <link rel="canonical" href="https://uncommonmino.github.io/" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://drive.google.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 
@@ -84,7 +85,8 @@
   </script>
 
   <!-- Custom Styles -->
-  <link rel="stylesheet" href="css/style.css?v=3.5.0" />
+  <link rel="stylesheet" href="css/style.css?v=3.9.8" />
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/animejs@4.5.0/+esm" crossorigin />
   <!-- Apply saved / system theme before first paint (no light flash) -->
   <script>
     (function () {
@@ -92,6 +94,24 @@
         var t = localStorage.getItem("mina_theme");
         if (t === "dark" || (!t && window.matchMedia("(prefers-color-scheme: dark)").matches)) {
           document.documentElement.classList.add("dark");
+        }
+        // anime.js (js/motion.js) set-up that has to happen before first paint:
+        //  - ax-wipe-in: arriving from a page-to-page wipe, the orange panel slides away (CSS)
+        //  - ax-intro:   first visit only, the 3·2·1 film-leader countdown covers the page
+        //  - ax-pending: hero name stays hidden until it's split into letters
+        // Each has a timeout so the page always shows even if the CDN never loads.
+        var de = document.documentElement;
+        if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          var wipe = false, intro = false;
+          try {
+            wipe = !!sessionStorage.getItem("ax-wipe");
+            sessionStorage.removeItem("ax-wipe");
+            intro = !wipe && !localStorage.getItem("ax-intro-seen");
+          } catch (e) {}
+          if (wipe) de.classList.add("ax-wipe-in");
+          if (intro) de.classList.add("ax-intro");
+          de.classList.add("ax-pending");
+          setTimeout(function () { de.classList.remove("ax-pending", "ax-intro"); }, intro ? 4500 : 2500);
         }
       } catch (e) {}
     })();
@@ -209,14 +229,14 @@
 
         <div class="space-y-5">
           <h1 class="hero-headline text-4xl sm:text-5xl md:text-[52px] font-bold tracking-tight text-[#111111] leading-[1.14]">
-            <span class="hero-reveal-segment" style="--stagger: 1;">I’m</span>
+            <span class="hero-reveal-segment ax-split" style="--stagger: 1;">I’m</span>
             <span class="hero-reveal-segment align-middle mx-1" style="--stagger: 2;">
               <span class="hero-avatar-pill inline-flex align-middle relative group cursor-pointer" title="Mina Magdy">
                 <img src="assets/avatar.svg" alt="Mina Magdy"
                   class="hero-avatar-img w-10 h-10 xs:w-11 xs:h-11 sm:w-12 sm:h-12 md:w-14 md:h-14 rounded-2xl object-cover ring-2 ring-white shadow-md inline-block bg-neutral-900" />
               </span>
             </span>
-            <span class="hero-reveal-segment" style="--stagger: 3;">Mina Magdy</span> <br class="inline" />
+            <span class="hero-reveal-segment ax-split" style="--stagger: 3;">Mina Magdy</span> <br class="inline" />
             <span class="hero-reveal-segment text-[#111111] font-bold hero-video-editor" style="--stagger: 4;">
               <span class="hero-video-editor-text">Video Editor</span>
             </span>
@@ -315,6 +335,12 @@
             <div class="showreel-play-btn flex items-center justify-center">
               <svg class="w-5 h-5 ml-0.5 fill-current" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg>
             </div>
+          </div>
+          <div class="ax-viewfinder" aria-hidden="true">
+            <svg class="ax-corner ax-tl" viewBox="0 0 24 24"><path d="M2 22 V2 H22" /></svg>
+            <svg class="ax-corner ax-tr" viewBox="0 0 24 24"><path d="M2 2 H22 V22" /></svg>
+            <svg class="ax-corner ax-br" viewBox="0 0 24 24"><path d="M22 2 V22 H2" /></svg>
+            <svg class="ax-corner ax-bl" viewBox="0 0 24 24"><path d="M22 22 H2 V2" /></svg>
           </div>
           <span class="absolute top-3 right-3 text-[11px] font-semibold text-white bg-black/50 backdrop-blur px-2.5 py-1 rounded-full pointer-events-none" data-count-badge="cuts-explore">Explore 24+ Cuts</span>
           <div class="absolute bottom-4 left-4 right-4 pointer-events-none">
@@ -825,7 +851,7 @@
             </span>
 
             <h2 class="contact-card-headline font-bold tracking-tight text-[#111111] leading-[1.2]">
-              Your footage deserves an edit that <span class="text-[#EB7A25]">performs.</span> <br class="hidden sm:inline" />
+              Your footage deserves an edit that <span class="ax-scribble-wrap text-[#EB7A25]">performs.<svg class="ax-scribble" viewBox="0 0 200 24" preserveAspectRatio="none" aria-hidden="true"><path d="M4 15 C 38 6, 88 5, 128 10 S 182 18, 196 7" /></svg></span> <br class="hidden sm:inline" />
               <span class="text-[#6B6B70] font-normal">Let’s talk about your next video.</span>
             </h2>
 
@@ -1015,8 +1041,9 @@
   </footer>
 
   <!-- Scripts -->
-  <script type="module" src="js/app.js?v=3.5.0"></script>
-  <script type="module" src="js/fx.js?v=3.5.0"></script>
+  <script type="module" src="js/app.js?v=3.9.8"></script>
+  <script type="module" src="js/fx.js?v=3.9.8"></script>
+  <script type="module" src="js/motion.js?v=3.9.8"></script>
 </body>
 
 </html>

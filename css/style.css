@@ -1703,11 +1703,13 @@ body {
 }
 .fx-cursor-dot.is-hidden { opacity: 0 !important; }
 
-/* Over a video the orange bubble replaces both the system cursor and the white play badge */
-.has-fx-cursor .thumbnail-stage-wrapper,
-.has-fx-cursor .thumbnail-stage-wrapper *,
-.has-fx-cursor [data-cursor="play"],
-.has-fx-cursor [data-cursor="play"] * { cursor: none !important; }
+/* The orange dot + ring fully replace the system cursor across the whole site */
+html.has-fx-cursor,
+html.has-fx-cursor *,
+html.has-fx-cursor *::before,
+html.has-fx-cursor *::after { cursor: none !important; }
+
+/* Over a video the orange bubble also replaces the white play badge */
 .has-fx-cursor .thumbnail-stage-wrapper:hover .play-button-overlay,
 .has-fx-cursor [data-cursor="play"]:hover .showreel-play-btn { opacity: 0; }
 
@@ -2083,3 +2085,404 @@ html.dark .service-cta { background: rgba(255, 255, 255, 0.06); border-color: rg
 html.dark .service-tile:hover .service-cta { background: #EB7A25; border-color: #EB7A25; color: #FFFFFF; }
 .letterbox-bar { overflow: hidden; }
 .letterbox-slate { position: relative; z-index: 1; }
+
+/* ========================================================================== */
+/* v3.6 — ANIME.JS EXTRAS (js/motion.js)                                      */
+/* ========================================================================== */
+/* 1. Hero name letters */
+html.ax-pending .ax-split { animation: none; opacity: 0; }
+html.ax-on .ax-split { animation: none; opacity: 1; filter: none; transform: none; }
+.ax-word {
+  display: inline-block;
+  white-space: nowrap;
+  overflow: clip;
+  /* room for descenders (g, y) inside the clip */
+  padding-bottom: 0.12em;
+  margin-bottom: -0.12em;
+  vertical-align: bottom;
+}
+.ax-char { display: inline-block; will-change: transform; }
+
+/* 2. Drawn lines */
+.ax-viewfinder { position: absolute; inset: 7px; pointer-events: none; }
+.ax-corner { position: absolute; width: 18px; height: 18px; overflow: visible; }
+.ax-corner path { fill: none; stroke: #EB7A25; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.ax-tl { top: 0; left: 0; }
+.ax-tr { top: 0; right: 0; }
+.ax-br { bottom: 0; right: 0; }
+.ax-bl { bottom: 0; left: 0; }
+.ax-viewfinder .ax-tr { top: 34px; } /* clear the "Explore" badge */
+
+.ax-scribble-wrap { position: relative; display: inline-block; white-space: nowrap; }
+.ax-scribble {
+  position: absolute;
+  left: -2%;
+  bottom: -0.32em;
+  width: 104%;
+  height: 0.45em;
+  overflow: visible;
+  pointer-events: none;
+}
+.ax-scribble path { fill: none; stroke: #EB7A25; stroke-width: 3.5; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+
+/* 3. Page background dot grid: fixed canvas behind all content */
+.ax-bg-dots {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+  pointer-events: none;
+}
+
+/* 4. Draggable toolkit pills */
+.ax-draggable { position: relative; touch-action: pan-y; user-select: none; }
+.ax-draggable.is-dragging {
+  z-index: 20;
+  transition: none !important;
+  background-color: #FFFFFF;
+  box-shadow: 0 18px 40px -12px rgba(0, 0, 0, 0.28);
+}
+html.dark .ax-draggable.is-dragging { background-color: #222226; }
+
+/* 5. Stats bounce origin */
+.stat-number { transform-origin: left bottom; }
+
+/* 7. Spring playhead "snap" jolt when it enters a new step */
+.tl-playhead.is-snap .tl-playhead-head { animation: ax-snap 0.38s cubic-bezier(0.34, 1.8, 0.5, 1); }
+@keyframes ax-snap {
+  0%   { transform: translateX(-50%) scale(1); }
+  35%  { transform: translateX(-50%) scale(1.45, 0.8); }
+  65%  { transform: translateX(-50%) scale(0.9, 1.15); }
+  100% { transform: translateX(-50%) scale(1); }
+}
+
+/* 8. Edit path in the left gutter (wide screens) */
+.ax-edit-path {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: -1;
+  pointer-events: none;
+  overflow: visible;
+}
+.ax-edit-track { fill: none; stroke: rgba(17, 17, 17, 0.08); stroke-width: 1.5; stroke-dasharray: 2 7; }
+html.dark .ax-edit-track { stroke: rgba(255, 255, 255, 0.09); }
+.ax-edit-line { fill: none; stroke: #EB7A25; stroke-width: 2; stroke-linecap: round; }
+.ax-edit-head { fill: #EB7A25; filter: drop-shadow(0 0 6px rgba(235, 122, 37, 0.8)); }
+
+/* 9. Lower-third heading wipe */
+.ax-lt { position: relative; display: inline-block; }
+.ax-lt-text { display: inline-block; }
+.ax-lt-bar {
+  position: absolute;
+  inset: -0.06em -0.18em;
+  background: #EB7A25;
+  border-radius: 4px;
+  pointer-events: none;
+}
+.cta-tile .ax-lt-bar { background: #111111; }
+
+/* 10a. Page wipe: outgoing panel (JS) + incoming panel (pure CSS) */
+.ax-wipe {
+  position: fixed;
+  inset: 0;
+  z-index: 10001;
+  background: #EB7A25;
+  transform: scaleX(0);
+  transform-origin: left center;
+  visibility: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+.ax-wipe-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.24em;
+  color: #FFFFFF;
+  opacity: 0;
+}
+.ax-wipe-dot { width: 8px; height: 8px; border-radius: 9999px; background: #FFFFFF; }
+html.ax-wipe-in::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 10001;
+  background: #EB7A25;
+  transform-origin: right center;
+  pointer-events: none;
+  animation: ax-wipe-out 0.6s cubic-bezier(0.76, 0, 0.24, 1) 0.12s forwards;
+}
+@keyframes ax-wipe-out { to { transform: scaleX(0); } }
+
+/* 10b. First-visit film-leader countdown */
+html.ax-intro::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  background: #0A0A0B;
+}
+html.ax-intro .hero-intro-tile,
+html.ax-intro .hero-intro-tile * { animation-play-state: paused !important; }
+.ax-intro-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10002;
+  background: #0A0A0B;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.ax-leader { position: absolute; width: min(70vmin, 420px); height: auto; overflow: visible; }
+.ax-leader line { stroke: rgba(255, 255, 255, 0.16); stroke-width: 1; }
+.ax-leader-ring { fill: none; stroke: rgba(255, 255, 255, 0.22); stroke-width: 2; }
+.ax-leader-sweep {
+  fill: none;
+  stroke: #EB7A25;
+  stroke-width: 6;
+  stroke-linecap: round;
+  transform: rotate(-90deg);
+  transform-origin: 150px 150px;
+}
+.ax-leader-num {
+  position: relative;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: clamp(5rem, 18vmin, 9rem);
+  font-weight: 800;
+  color: #FFFFFF;
+  line-height: 1;
+}
+.ax-leader-skip {
+  position: absolute;
+  bottom: 28px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.66rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.4);
+}
+
+/* 11. WhatsApp waveform */
+.ax-wave {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 18px;
+  margin-left: auto;
+  margin-right: 10px;
+  flex-shrink: 0;
+}
+.ax-wave i {
+  display: block;
+  width: 3px;
+  height: 100%;
+  border-radius: 9999px;
+  background: #EB7A25;
+  transform: scaleY(0.2);
+  transform-origin: center;
+}
+
+/* 12b. Sliding active filter pill */
+#category-filters-container { position: relative; }
+.ax-glider {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  border-radius: 9999px;
+  background: #111111;
+  pointer-events: none;
+}
+html.dark .ax-glider { background: #F4F4F5; }
+html.ax-has-glider .filter-pill { position: relative; z-index: 1; }
+html.ax-has-glider .filter-pill.active,
+html.dark.ax-has-glider .filter-pill.active { background-color: transparent; border-color: transparent; }
+
+/* 12c. Video cards: tilt shine, slow zoom, live timecode */
+.ax-shine {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 50%), rgba(255, 255, 255, 0.16), transparent 45%);
+  transition: opacity 0.3s ease;
+}
+.ax-tilting .ax-shine { opacity: 1; }
+html:not(.dark) .ax-shine { background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 50%), rgba(235, 122, 37, 0.09), transparent 45%); }
+
+.bento-card .video-card-thumb {
+  transition: opacity 0.3s ease, transform 7s cubic-bezier(0.2, 0.6, 0.2, 1) !important;
+}
+.ax-playing .video-card-thumb { transform: scale(1.12); }
+.ax-live {
+  position: absolute;
+  bottom: 10px;
+  left: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.7);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  font-weight: 600;
+  color: #FFFFFF;
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  pointer-events: none;
+}
+.ax-live::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: #EB7A25;
+  animation: ax-rec 1s steps(2) infinite;
+}
+@keyframes ax-rec { 50% { opacity: 0.2; } }
+.ax-progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: #EB7A25;
+  transform: scaleX(0);
+  transform-origin: left center;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+  pointer-events: none;
+}
+.ax-playing .ax-live { opacity: 1; transform: none; }
+.ax-playing .ax-progress { opacity: 1; }
+
+/* 13. Logo: colour change while it's a ▶ */
+header a[title="Mina Magdy"] svg { transition: color 0.3s ease; }
+header a.ax-logo-play svg { color: #EB7A25 !important; }
+
+/* Cursor comet tail (fx.js) */
+.fx-cursor-trail {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 6px;
+  height: 6px;
+  margin: -3px 0 0 -3px;
+  border-radius: 9999px;
+  background: #EB7A25;
+  pointer-events: none;
+  z-index: 9998;
+  opacity: 0;
+}
+html:not(.fx-cursor-on) .fx-cursor-trail { visibility: hidden; }
+
+/* Dark mode turns the WhatsApp pill orange, so its waveform has to be white */
+html.dark .ax-wave i { background: #FFFFFF; }
+
+/* Phones: 7+ carousel dots at 44px each were wider than the screen */
+@media (max-width: 640px) {
+  #featured-carousel-dots { gap: 0; }
+  .carousel-dot { flex: 0 1 44px; min-width: 0; }
+}
+
+/* ========================================================================== */
+/* v3.9 — THEATER MORPH, DRAG CAROUSEL, SERIES CUT, LIVE EDIT (js/motion.js)  */
+/* ========================================================================== */
+/* 14. Theater. A full-page backdrop blur is re-computed on every frame, so the
+   dialog uses a near-solid dim instead: that is what keeps the morph smooth. */
+#theater-modal.modal-backdrop {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background-color: rgba(10, 10, 11, 0.9);
+}
+#theater-modal.ax-morph { transition: opacity 0.36s ease, visibility 0.36s ease; }
+#theater-modal.ax-morph .theater-modal-card { transform: none; opacity: 1; transition: none; }
+.ax-ghost {
+  position: fixed;
+  z-index: 60;
+  overflow: hidden;
+  pointer-events: none;
+  background: #111111;
+  transform-origin: center;
+  will-change: transform, clip-path;
+}
+.ax-ghost img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; object-fit: cover; }
+.ax-ghost span {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.6), transparent 50%, rgba(0, 0, 0, 0.1));
+}
+.theater-poster {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: #111111;
+  transition: opacity 0.15s ease;
+}
+.theater-poster.is-done { opacity: 0; }
+.theater-poster img { width: 100%; height: 100%; max-width: none; object-fit: cover; }
+.theater-spinner {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 56px;
+  height: 56px;
+  margin: -28px 0 0 -28px;
+  border-radius: 9999px;
+  background: rgba(0, 0, 0, 0.55);
+}
+.theater-spinner::after {
+  content: "";
+  position: absolute;
+  inset: 12px;
+  border-radius: inherit;
+  border: 3px solid rgba(255, 255, 255, 0.25);
+  border-top-color: #EB7A25;
+  animation: theater-spin 0.7s linear infinite;
+}
+.theater-spinner svg { position: absolute; inset: 14px; color: #FFFFFF; opacity: 0; }
+/* Ready: same spot and look as Drive's own play button, so the hand-over is invisible */
+.theater-poster.is-ready .theater-spinner { border-radius: 10px; background: rgba(20, 20, 20, 0.9); }
+.theater-poster.is-ready .theater-spinner::after { display: none; }
+.theater-poster.is-ready .theater-spinner svg { opacity: 1; }
+@keyframes theater-spin { to { transform: rotate(360deg); } }
+
+/* 15. Draggable carousel. anime.js turns pointer events off on the track from the
+   first pixel of movement, which would swallow slightly shaky clicks. */
+.ax-drag-track { transition: none !important; pointer-events: auto !important; user-select: none; -webkit-user-select: none; }
+.ax-drag-track img { -webkit-user-drag: none; }
+
+/* 16. Series cut */
+.ax-cut { position: absolute; inset: 0; overflow: hidden; pointer-events: none; will-change: clip-path; }
+.ax-cut img { width: 100%; height: 100%; max-width: none; object-fit: cover; }
+.ax-cut-edge {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 4px;
+  background: #EB7A25;
+  box-shadow: 0 0 16px rgba(235, 122, 37, 0.8);
+  pointer-events: none;
+}
+
+/* 17. Live edit */
+.tl-panel.ax-build .tl-clip { transition: box-shadow 0.3s ease; }
+.tl-panel.ax-build .tl-clip:not(.is-placed) { opacity: 0; }
+.tl-panel.ax-build .tl-clip.is-ghost { filter: none; }
+.tl-panel.ax-build .tl-clip.is-placed { opacity: 1; }
+.tl-panel.ax-build .tl-clip.is-live { transform: none; }
+.tl-clip.ax-landed { animation: ax-landed 0.45s ease-out; }
+@keyframes ax-landed { from { filter: brightness(1.7); } to { filter: brightness(1); } }

@@ -37,6 +37,7 @@
   <!-- Canonical URL & Google Fonts Preconnect (High-performance font loading) -->
   <link rel="canonical" href="https://uncommonmino.github.io/videos.html" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://drive.google.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 
@@ -61,7 +62,8 @@
   </script>
 
   <!-- Custom Styles -->
-  <link rel="stylesheet" href="css/style.css?v=3.5.0" />
+  <link rel="stylesheet" href="css/style.css?v=3.9.8" />
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/animejs@4.5.0/+esm" crossorigin />
   <script>
     (function () {
       try {
@@ -69,6 +71,11 @@
         if (t === "dark" || (!t && window.matchMedia("(prefers-color-scheme: dark)").matches)) {
           document.documentElement.classList.add("dark");
         }
+        // Arriving from a page-to-page wipe (js/motion.js): the orange panel slides away
+        if (sessionStorage.getItem("ax-wipe") && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          document.documentElement.classList.add("ax-wipe-in");
+        }
+        sessionStorage.removeItem("ax-wipe");
       } catch (e) {}
     })();
   </script>
@@ -504,8 +511,9 @@
   </footer>
 
   <!-- Scripts -->
-  <script type="module" src="js/app.js?v=3.5.0"></script>
-  <script type="module" src="js/fx.js?v=3.5.0"></script>
+  <script type="module" src="js/app.js?v=3.9.8"></script>
+  <script type="module" src="js/fx.js?v=3.9.8"></script>
+  <script type="module" src="js/motion.js?v=3.9.8"></script>
 </body>
 
 </html>

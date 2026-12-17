@@ -23,16 +23,16 @@ import {
   orderBy, 
   serverTimestamp,
   isConfigured
-} from "./firebase-config.js?v=3.5.0";
+} from "./firebase-config.js?v=3.9.8";
 
-import { parseVideoUrl } from "./videoParser.js?v=3.5.0";
+import { parseVideoUrl } from "./videoParser.js?v=3.9.8";
 import {
   CATEGORIES,
   CATEGORY_VALUES,
   getVideoCategories,
   getSubCategory,
   cleanCategoryLabel
-} from "./categories.js?v=3.5.0";
+} from "./categories.js?v=3.9.8";
 
 // ============================================================================
 // STATE

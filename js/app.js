@@ -12,16 +12,16 @@ import {
   orderBy, 
   isConfigured, 
   DEFAULT_SAMPLE_VIDEOS 
-} from "./firebase-config.js?v=3.5.0";
+} from "./firebase-config.js?v=3.9.8";
 
-import { parseVideoUrl, createTheaterEmbed } from "./videoParser.js?v=3.5.0";
+import { parseVideoUrl, createTheaterEmbed } from "./videoParser.js?v=3.9.8";
 import {
   getVideoCategories,
   videoHasCategory,
   getSubCategory,
   cardCategoryLabel,
   fullCategoryLabel
-} from "./categories.js?v=3.5.0";
+} from "./categories.js?v=3.9.8";
 
 // State
 let allVideos = [];
@@ -33,6 +33,10 @@ let currentModalGroup = null;
 let currentModalIndex = 0;
 let currentModalProjectIndex = 0;
 let currentActiveVideoId = null;
+
+// Optional animation hooks, filled in by motion.js. Every caller falls back to
+// the plain behaviour when a hook is missing (CDN blocked, reduced motion).
+const fxHooks = (window.axMotion = window.axMotion || {});
 
 // DOM Elements
 const featuredContainer = document.getElementById("featured-videos-grid");
@@ -273,7 +277,7 @@ export function buildStandaloneVideoCard(video, eager = false) {
           </div>
 
           ${video.duration ? `
-            <div class="absolute bottom-2.5 right-2.5 px-2 py-0.5 rounded-md bg-black/70 backdrop-blur-sm text-[11px] font-medium text-white tracking-wide">
+            <div class="ax-duration absolute bottom-2.5 right-2.5 px-2 py-0.5 rounded-md bg-black/70 backdrop-blur-sm text-[11px] font-medium text-white tracking-wide">
               ${video.duration}
             </div>
           ` : ''}
@@ -373,7 +377,7 @@ export function buildClientSeriesCard(group, eager = false) {
             </svg>
           </div>
 
-          <div id="client-dur-${group.groupId}" class="absolute bottom-2.5 right-2.5 px-2 py-0.5 rounded-md bg-black/70 backdrop-blur-sm text-[11px] font-medium text-white tracking-wide ${activeVideo.duration ? '' : 'hidden'}">
+          <div id="client-dur-${group.groupId}" class="ax-duration absolute bottom-2.5 right-2.5 px-2 py-0.5 rounded-md bg-black/70 backdrop-blur-sm text-[11px] font-medium text-white tracking-wide ${activeVideo.duration ? '' : 'hidden'}">
             ${activeVideo.duration || ''}
           </div>
         </div>
@@ -426,35 +430,44 @@ export function renderCard(item, eager = false) {
 // ============================================================================
 // 4. IN-CARD SWITCHING LOGIC (01, 02, 03... PILLS)
 // ============================================================================
-export function switchClientVideo(groupId, index) {
+function videoThumbUrl(v) {
+  const parsed = parseVideoUrl(v.videoUrl, v.aspectRatio);
+  return v.thumbnailUrl || parsed.thumbnailUrl || parsed.fallbackThumb || "https://images.unsplash.com/photo-1574717024653-61fd2cf4d44d?auto=format&fit=crop&w=800&q=80";
+}
+
+// Fetch a series' other covers as soon as the visitor reaches for the card,
+// so switching between 01 / 02 / 03 never waits for the network
+const preloadedGroups = new Set();
+document.addEventListener("pointerover", e => {
+  const groupId = e.target.closest?.("[data-group-id]")?.dataset.groupId;
+  if (!groupId || preloadedGroups.has(groupId) || !clientGroupsMap[groupId]) return;
+  preloadedGroups.add(groupId);
+  clientGroupsMap[groupId].videos.forEach(v => { new Image().src = videoThumbUrl(v); });
+}, { passive: true });
+
+export function switchClientVideo(groupId, index, instant = false) {
   const group = clientGroupsMap[groupId];
   if (!group || !group.videos[index]) return;
 
-  const v = group.videos[index];
-  const parsed = parseVideoUrl(v.videoUrl, v.aspectRatio);
-  const thumbUrl = v.thumbnailUrl || parsed.thumbnailUrl || parsed.fallbackThumb || "https://images.unsplash.com/photo-1574717024653-61fd2cf4d44d?auto=format&fit=crop&w=800&q=80";
-
   const card = document.getElementById(`client-card-${groupId}`);
-  if (card) {
-    card.setAttribute("data-active-index", index);
-  }
+  const previous = Number(card?.getAttribute("data-active-index")) || 0;
+  if (card && previous === index) return; // already showing it
+  if (card) card.setAttribute("data-active-index", index);
+
+  const v = group.videos[index];
+  const thumbUrl = videoThumbUrl(v);
+  const direction = index > previous ? 1 : -1; // which side the new cut comes from
 
   const thumbEl = document.getElementById(`client-thumb-${groupId}`);
   if (thumbEl) {
-    thumbEl.style.opacity = "0.5";
-    setTimeout(() => {
-      thumbEl.src = thumbUrl;
-      thumbEl.style.opacity = "1";
-    }, 120);
+    if (instant || !fxHooks.swapThumb) thumbEl.src = thumbUrl;
+    else fxHooks.swapThumb(thumbEl, thumbUrl, direction);
   }
 
   const titleEl = document.getElementById(`client-title-${groupId}`);
   if (titleEl) {
-    titleEl.style.opacity = "0";
-    setTimeout(() => {
-      titleEl.textContent = v.title;
-      titleEl.style.opacity = "1";
-    }, 100);
+    if (instant || !fxHooks.swapText) titleEl.textContent = v.title;
+    else fxHooks.swapText(titleEl, v.title, direction);
   }
 
   const descEl = document.getElementById(`client-desc-${groupId}`);
@@ -582,6 +595,29 @@ export function initFeaturedCarousel(totalSlides) {
     return window.innerWidth <= 768 ? 20 : 24;
   }
 
+  function slideStep() {
+    const first = featuredContainer.querySelector(".carousel-slide");
+    return first ? first.getBoundingClientRect().width + getGap() : 0;
+  }
+
+  function maxSlideIndex() {
+    return Math.max(0, totalSlides - getVisibleCount());
+  }
+
+  // motion.js drives the track with anime.js (mouse drag + momentum) and asks
+  // for these instead of measuring the layout on its own
+  fxHooks.carouselInfo = () => ({
+    track: featuredContainer,
+    step: slideStep(),
+    maxIndex: maxSlideIndex(),
+    index: featuredCarouselIndex,
+    onIndex(i) {
+      if (i === featuredCarouselIndex) return;
+      featuredCarouselIndex = i;
+      updateCarouselControls();
+    }
+  });
+
   function updateCarousel(animate = true) {
     const visibleCount = getVisibleCount();
     const maxIndex = Math.max(0, totalSlides - visibleCount);
@@ -590,13 +626,14 @@ export function initFeaturedCarousel(totalSlides) {
     const slides = featuredContainer.querySelectorAll(".carousel-slide");
     if (!slides.length) return;
 
-    const firstSlide = slides[0];
-    const slideWidth = firstSlide.getBoundingClientRect().width;
-    const gap = getGap();
-    const offset = featuredCarouselIndex * (slideWidth + gap);
+    const offset = featuredCarouselIndex * slideStep();
 
-    featuredContainer.style.transition = animate ? "transform 450ms cubic-bezier(0.22, 1, 0.36, 1)" : "none";
-    featuredContainer.style.transform = `translateX(-${offset}px)`;
+    if (fxHooks.carouselGoTo) {
+      fxHooks.carouselGoTo(-offset, animate);
+    } else {
+      featuredContainer.style.transition = animate ? "transform 450ms cubic-bezier(0.22, 1, 0.36, 1)" : "none";
+      featuredContainer.style.transform = `translateX(-${offset}px)`;
+    }
 
     // Keep all visible cards 100% sharp, full-opacity, and unclipped (clean grid alignment)
     slides.forEach((slide) => {
@@ -605,7 +642,11 @@ export function initFeaturedCarousel(totalSlides) {
       slide.style.filter = "none";
     });
 
-    // Update buttons state
+    updateCarouselControls();
+  }
+
+  function updateCarouselControls() {
+    const maxIndex = maxSlideIndex();
     if (prevBtn) {
       prevBtn.disabled = featuredCarouselIndex === 0;
     }
@@ -761,31 +802,13 @@ export function initFeaturedCarousel(totalSlides) {
       }
     });
 
-    // Delegated click listener on featured container to guarantee cards open theater
+    // A swipe must not also open the card underneath. (Cards open themselves
+    // through their own onclick; opening here too loaded every video twice.)
     featuredContainer.addEventListener("click", (e) => {
-      if (wasSwiped) {
-        e.preventDefault();
-        e.stopPropagation();
-        return;
-      }
-
-      if (e.target.closest(".step-tab") || e.target.closest("button") || e.target.closest("a")) {
-        return;
-      }
-
-      const card = e.target.closest(".bento-card");
-      if (!card) return;
-
-      const groupId = card.getAttribute("data-group-id");
-      const videoId = card.getAttribute("data-video-id");
-
-      if (groupId) {
-        const activeIdx = Number(card.getAttribute("data-active-index")) || 0;
-        openClientTheater(groupId, activeIdx);
-      } else if (videoId) {
-        openTheater(videoId);
-      }
-    });
+      if (!wasSwiped) return;
+      e.preventDefault();
+      e.stopPropagation();
+    }, true);
 
     // Resize handling
     window.addEventListener("resize", () => {
@@ -858,9 +881,10 @@ export function renderGallery(videos, category = "All") {
       : `Showing ${items.length} cards (${totalCount} videos) in all categories`;
   }
 
+  let html;
   if (items.length === 0) {
     const searchTerm = (document.getElementById("gallery-search-input")?.value || "").trim();
-    galleryContainer.innerHTML = `
+    html = `
       <div class="bento-card p-14 col-span-full text-center space-y-2">
         <div class="w-10 h-10 rounded-2xl bg-neutral-100 border border-black/5 flex items-center justify-center mx-auto text-neutral-500 mb-3">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -873,10 +897,41 @@ export function renderGallery(videos, category = "All") {
         </p>
       </div>
     `;
-    return;
+  } else {
+    // Covers load lazily on first paint, but right away once someone is filtering
+    html = items.map(item => renderCard(item, galleryHtml !== null)).join("");
   }
+  if (html === galleryHtml) return; // same result (e.g. typing more of a search)
+  const firstRender = galleryHtml === null;
+  galleryHtml = html;
 
-  galleryContainer.innerHTML = items.map(renderCard).join("");
+  // motion.js fades the grid out, calls commit, and fades it back in
+  const commit = () => commitGallery(html);
+  if (!firstRender && fxHooks.swapGallery) fxHooks.swapGallery(galleryContainer, commit);
+  else commit();
+}
+
+let galleryHtml = null;
+
+// Swap the cards in, but carry over the cover images that are already loaded:
+// re-creating them made every filter click flash
+function commitGallery(html) {
+  const loaded = new Map();
+  galleryContainer.querySelectorAll(".video-card-thumb").forEach(img => {
+    if (img.complete && img.naturalWidth) loaded.set(img.src, img);
+  });
+  const next = document.createElement("template");
+  next.innerHTML = html;
+  next.content.querySelectorAll(".video-card-thumb").forEach(img => {
+    const old = loaded.get(img.src);
+    if (!old) return;
+    loaded.delete(img.src);
+    old.id = img.id;
+    old.alt = img.alt;
+    old.removeAttribute("style");
+    img.replaceWith(old);
+  });
+  galleryContainer.replaceChildren(next.content);
   initInteractiveCards();
 }
 
@@ -912,10 +967,15 @@ export function renderSubCategoryPills() {
     if (sub) counts.set(sub, (counts.get(sub) || 0) + 1);
   });
   if (!counts.size) {
-    wrap.innerHTML = "";
-    wrap.classList.add("hidden");
+    // Keep the row's height while any other category uses it, so switching
+    // filters never pushes the cards up or down
+    const usedElsewhere = allVideos.some(v => getSubCategory(v));
+    wrap.innerHTML = usedElsewhere ? `<span class="sub-filter-pill">All</span>` : "";
+    wrap.classList.toggle("hidden", !usedElsewhere);
+    wrap.style.visibility = "hidden";
     return;
   }
+  wrap.style.visibility = "";
   const subs = Array.from(counts.keys()).sort((a, b) => a.localeCompare(b));
   const pill = (value, label, n) => `
     <button type="button" class="sub-filter-pill ${currentSubCategory === value ? 'active' : ''}"
@@ -1002,23 +1062,150 @@ export function initGalleryFilters() {
 // 7. THEATER MODAL (FULLSCREEN VIDEO VIEWER & CLIENT PLAYLIST)
 // ============================================================================
 let lastFocusedElement = null;
+let theaterCloseTimer = null;
+
+// The cover image of the card whose video is in the player right now
+function activeCardThumb() {
+  if (currentModalGroup) return document.getElementById(`client-thumb-${currentModalGroup}`);
+  if (!currentActiveVideoId) return null;
+  return document.querySelector(`[data-video-id="${CSS.escape(currentActiveVideoId)}"] .video-card-thumb`);
+}
+
+// Cover over the player while the embed gets ready:
+//   spinner → ▶ (the player accepts clicks now, and they pass straight through) → gone
+// Google Drive reports "loaded" a moment before its controls work, and never plays by
+// itself; its own still is often just a black first frame. So with a mouse our cover
+// stays until play is pressed. Phones don't reliably tell us about that press, so
+// there it leaves on a timer.
+const PLAYER_READY_MS = 500;
+const PLAYER_PICTURE_MS = 1300;
+
+function addTheaterPoster(video) {
+  const stage = theaterContent.querySelector(".theater-embed-stage");
+  const player = stage?.querySelector("iframe, video");
+  if (!player) return;
+  const cover = document.createElement("div");
+  cover.className = "theater-poster";
+  cover.innerHTML = `<img alt="" decoding="sync"><span class="theater-spinner" role="status" aria-label="Loading video"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></span>`;
+  const img = cover.querySelector("img");
+  img.onerror = () => img.remove();
+  img.src = videoThumbUrl(video);
+  stage.appendChild(cover);
+
+  let watch = null;
+  const remove = () => {
+    clearInterval(watch);
+    cover.classList.add("is-done");
+    setTimeout(() => cover.remove(), 180);
+  };
+  // Focus moving into the iframe means the visitor pressed play: get out of the way
+  watch = setInterval(() => {
+    if (!cover.isConnected) clearInterval(watch);
+    else if (document.activeElement === player) remove();
+  }, 60);
+
+  const drive = isDriveVideo(video);
+  const waitForPlay = drive && window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+  player.addEventListener(player.tagName === "VIDEO" ? "loadeddata" : "load", () => {
+    if (!drive) { remove(); return; } // these start playing on their own
+    setTimeout(() => {
+      cover.classList.add("is-ready");
+      cover.querySelector(".theater-spinner")?.setAttribute("aria-label", "Video ready");
+    }, PLAYER_READY_MS);
+    if (!waitForPlay) setTimeout(remove, PLAYER_PICTURE_MS);
+  }, { once: true });
+  // If the embed never reports back, show whatever it has rather than spin forever
+  setTimeout(() => { if (!cover.classList.contains("is-ready")) remove(); }, 6000);
+}
+
+let mountedVideoId = null;
+
+// Put a video's player into the theater (no-op when it is already in there)
+function mountPlayer(video) {
+  if (mountedVideoId === video.id && theaterContent.firstElementChild) return;
+  mountedVideoId = video.id;
+  theaterContent.innerHTML = createTheaterEmbed(video);
+  theaterModal.querySelectorAll(".play-button-overlay").forEach(el => el.remove());
+
+  // Enforce Mobile Iframe Scaling Directly in DOM for Google Drive embeds
+  const isMobile = window.innerWidth <= 768;
+  const iframe = theaterContent.querySelector("iframe");
+  if (iframe) {
+    if (isMobile && isDriveVideo(video)) {
+      iframe.style.cssText = "width: 250% !important; height: 250% !important; transform: scale(0.4) !important; transform-origin: top left !important; position: absolute !important; top: 0 !important; left: 0 !important; border: 0 !important;";
+    } else {
+      iframe.style.cssText = "width: 100%; height: 100%; border: 0;";
+    }
+  }
+  addTheaterPoster(video);
+}
+
+function isDriveVideo(video) {
+  return Boolean(video.videoUrl && String(video.videoUrl).includes("drive.google.com"));
+}
+
+// Drive needs about two seconds before it shows anything. Start it, invisibly and
+// in its final place, as soon as the mouse rests on a card, so most of that wait
+// is over by the time the visitor clicks. Drive never autoplays, so it stays silent.
+const HOVER_INTENT_MS = 140;
+let warmTimer = null;
+
+function videoOfCard(card) {
+  const group = clientGroupsMap[card.dataset.groupId];
+  if (group) return group.videos[Number(card.dataset.activeIndex) || 0];
+  return allVideos.find(v => v.id === card.dataset.videoId);
+}
+
+function initPlayerWarmup() {
+  if (!theaterModal || !theaterContent || navigator.connection?.saveData) return;
+  document.addEventListener("pointerover", e => {
+    if (e.pointerType !== "mouse") return;
+    clearTimeout(warmTimer);
+    const card = e.target.closest?.("[data-group-id], [data-video-id]");
+    if (!card || currentActiveVideoId) return;
+    warmTimer = setTimeout(() => {
+      const video = videoOfCard(card);
+      const closing = document.body.style.overflow === "hidden";
+      if (!video || currentActiveVideoId || closing || !isDriveVideo(video)) return;
+      theaterModal.classList.remove("hidden"); // laid out, but still invisible (CSS)
+      theaterModal.classList.add("flex");
+      mountPlayer(video);
+    }, HOVER_INTENT_MS);
+  }, { passive: true });
+}
+
+// Hiding the scrollbar must not shift the page sideways behind the player
+function lockPageScroll(locked) {
+  const bar = window.innerWidth - document.documentElement.clientWidth;
+  if (locked && document.body.style.overflow !== "hidden") {
+    document.body.style.paddingRight = bar > 0 ? `${bar}px` : "";
+    document.body.style.overflow = "hidden";
+  } else if (!locked) {
+    document.body.style.overflow = "";
+    document.body.style.paddingRight = "";
+  }
+}
 
 function showTheater() {
   if (!theaterModal) return;
+  const wasOpen = theaterModal.classList.contains("theater-modal-active");
+  clearTimeout(theaterCloseTimer);
   // Remember the trigger only when the dialog is opening fresh
-  if (theaterModal.classList.contains("hidden")) {
+  if (!wasOpen) {
     lastFocusedElement = document.activeElement;
   }
   theaterModal.classList.remove("hidden");
   theaterModal.classList.add("flex");
   theaterModal.setAttribute("aria-hidden", "false");
+  lockPageScroll(true);
+  // The card's cover grows into the player (motion.js); otherwise the CSS fade
+  if (!wasOpen) fxHooks.theaterOpen?.(activeCardThumb());
   requestAnimationFrame(() => {
-    theaterModal.classList.add("theater-modal-active");
+    if (currentActiveVideoId) theaterModal.classList.add("theater-modal-active");
   });
-  document.body.style.overflow = "hidden";
   const closeBtn = document.getElementById("modal-close-btn");
   if (closeBtn) {
-    setTimeout(() => closeBtn.focus(), 60);
+    setTimeout(() => closeBtn.focus({ preventScroll: true }), 60);
   }
 }
 
@@ -1045,20 +1232,7 @@ export function openTheater(videoId) {
   if (modalTitle) modalTitle.textContent = video.title;
   if (modalCategory) modalCategory.textContent = fullCategoryLabel(video);
 
-  theaterContent.innerHTML = createTheaterEmbed(video);
-  theaterModal.querySelectorAll(".play-button-overlay").forEach(el => el.remove());
-
-  // Enforce Mobile Iframe Scaling Directly in DOM for Google Drive embeds
-  const isMobile = window.innerWidth <= 768;
-  const isGdrive = (video.videoUrl && String(video.videoUrl).includes("drive.google.com"));
-  const iframe = theaterContent.querySelector("iframe");
-  if (iframe) {
-    if (isMobile && isGdrive) {
-      iframe.style.cssText = "width: 250% !important; height: 250% !important; transform: scale(0.4) !important; transform-origin: top left !important; position: absolute !important; top: 0 !important; left: 0 !important; border: 0 !important;";
-    } else {
-      iframe.style.cssText = "width: 100%; height: 100%; border: 0;";
-    }
-  }
+  mountPlayer(video);
 
   if (theaterPlaylistContainer) {
     theaterPlaylistContainer.innerHTML = "";
@@ -1094,26 +1268,13 @@ export function openClientTheater(groupId, specificIndex = null) {
 
   // Sync background card if it exists
   if (card) {
-    switchClientVideo(groupId, activeIdx);
+    switchClientVideo(groupId, activeIdx, true);
   }
 
   if (modalTitle) modalTitle.textContent = `${group.clientName} — ${video.title}`;
   if (modalCategory) modalCategory.textContent = `${fullCategoryLabel(video)} • Episode ${String(activeIdx + 1).padStart(2, '0')} of ${String(group.videos.length).padStart(2, '0')}`;
 
-  theaterContent.innerHTML = createTheaterEmbed(video);
-  theaterModal.querySelectorAll(".play-button-overlay").forEach(el => el.remove());
-
-  // Enforce Mobile Iframe Scaling Directly in DOM for Google Drive embeds
-  const isMobile = window.innerWidth <= 768;
-  const isGdrive = (video.videoUrl && String(video.videoUrl).includes("drive.google.com"));
-  const iframe = theaterContent.querySelector("iframe");
-  if (iframe) {
-    if (isMobile && isGdrive) {
-      iframe.style.cssText = "width: 250% !important; height: 250% !important; transform: scale(0.4) !important; transform-origin: top left !important; position: absolute !important; top: 0 !important; left: 0 !important; border: 0 !important;";
-    } else {
-      iframe.style.cssText = "width: 100%; height: 100%; border: 0;";
-    }
-  }
+  mountPlayer(video);
 
   if (theaterPlaylistContainer) {
     if (group.videos.length > 1) {
@@ -1216,7 +1377,9 @@ export function stepModalClientVideo(direction) {
 }
 
 export function closeTheater() {
-  if (!theaterModal || !theaterContent) return;
+  if (!theaterModal || !theaterContent || !currentActiveVideoId) return;
+  // Shrink back into the card when it's on screen; returns how long that takes
+  const closeTime = fxHooks.theaterClose?.(activeCardThumb()) || 220;
   currentModalGroup = null;
   currentModalIndex = 0;
   currentActiveVideoId = null;
@@ -1230,22 +1393,24 @@ export function closeTheater() {
 
   theaterModal.classList.remove("theater-modal-active");
   theaterModal.setAttribute("aria-hidden", "true");
-  setTimeout(() => {
+  clearTimeout(theaterCloseTimer);
+  theaterCloseTimer = setTimeout(() => {
     if (!currentActiveVideoId) {
       theaterContent.innerHTML = "";
+      mountedVideoId = null;
       if (theaterPlaylistContainer) {
         theaterPlaylistContainer.innerHTML = "";
         theaterPlaylistContainer.classList.add("hidden");
       }
       theaterModal.classList.add("hidden");
       theaterModal.classList.remove("flex");
-      document.body.style.overflow = "";
+      lockPageScroll(false);
       if (lastFocusedElement && typeof lastFocusedElement.focus === "function") {
-        lastFocusedElement.focus();
+        lastFocusedElement.focus({ preventScroll: true });
       }
       lastFocusedElement = null;
     }
-  }, 220);
+  }, closeTime);
 }
 
 // Modal Share Link Handling
@@ -1578,6 +1743,8 @@ export function initHeroTitleRotator() {
     incomingItem.classList.remove("exit-up");
     incomingItem.classList.add("active");
     incomingItem.setAttribute("aria-hidden", "false");
+    // motion.js scrambles the incoming words in
+    document.dispatchEvent(new CustomEvent("hero:rotate", { detail: { item: incomingItem } }));
 
     // Step 3: Clean up outgoing item after transition
     setTimeout(() => {
@@ -1715,6 +1882,7 @@ async function bootstrapApp() {
   initHeroTitleRotator();
   initCairoClock();
   initModalShare();
+  initPlayerWarmup();
   initScrollReveal();
   initInteractiveCards();
 
@@ -1726,7 +1894,7 @@ async function bootstrapApp() {
       closeTheater();
       setTimeout(() => {
         scrollToContact(true);
-      }, 50);
+      }, 480); // after the player has shrunk back into its card
     });
   }
 
