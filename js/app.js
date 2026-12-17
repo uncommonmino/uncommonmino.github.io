@@ -15,10 +15,18 @@ import {
 } from "./firebase-config.js?v=2.8.0";
 
 import { parseVideoUrl, createTheaterEmbed } from "./videoParser.js?v=2.8.0";
+import {
+  getVideoCategories,
+  videoHasCategory,
+  getSubCategory,
+  cardCategoryLabel,
+  fullCategoryLabel
+} from "./categories.js?v=3.2.0";
 
 // State
 let allVideos = [];
 let currentCategory = "All";
+let currentSubCategory = "All";
 export let clientGroupsMap = {};
 export let currentGroupedItems = [];
 let currentModalGroup = null;
@@ -53,6 +61,26 @@ export function updateDynamicCounts(totalVideos) {
   });
   document.querySelectorAll('[data-count-badge="videos"]').forEach(el => {
     el.textContent = videosStr;
+  });
+  document.querySelectorAll('[data-count-badge="num"]').forEach(el => {
+    el.textContent = `${count}+`;
+  });
+}
+
+// Per-category counts for the stats + services tiles (data-count-cat="reels|ads|podcasts")
+const CATEGORY_MATCHERS = {
+  reels: c => /reel|short|9:16/i.test(c),
+  ads: c => /commercial|\bads?\b/i.test(c),
+  podcasts: c => /podcast|long-form/i.test(c),
+  ai: c => /^ai\b|generative/i.test(c)
+};
+export function updateCategoryCounts(videos) {
+  if (!Array.isArray(videos) || !videos.length) return;
+  Object.entries(CATEGORY_MATCHERS).forEach(([key, test]) => {
+    const n = videos.filter(v => getVideoCategories(v).some(c => test(c))).length;
+    document.querySelectorAll(`[data-count-cat="${key}"]`).forEach(el => {
+      el.textContent = String(n);
+    });
   });
 }
 
@@ -161,6 +189,22 @@ export function groupVideos(videosList) {
       group.featuredOrder = 99;
     }
     group.videos.sort((a, b) => (Number(a.clientOrder) || 1) - (Number(b.clientOrder) || 1));
+
+    // A pinned episode becomes the card's cover: the card opens on it instead of 01.
+    // With several pinned episodes, the one with the best carousel rank wins.
+    let pinnedIndex = -1;
+    let bestRank = Infinity;
+    group.videos.forEach((v, i) => {
+      if (v.isFeatured === true || v.isFeatured === "true") {
+        const rank = Number(v.featuredOrder) > 0 ? Number(v.featuredOrder) : 99;
+        if (rank < bestRank) {
+          bestRank = rank;
+          pinnedIndex = i;
+        }
+      }
+    });
+    group.pinnedIndex = pinnedIndex;
+    group.activeIndex = pinnedIndex >= 0 ? pinnedIndex : 0;
     clientGroupsMap[group.groupId] = group;
     groupedItems.push(group);
   });
@@ -176,11 +220,12 @@ export function groupVideos(videosList) {
 // 3. CARD BUILDERS (STANDALONE & CLIENT SERIES BENTO CARDS)
 // ============================================================================
 
-export function buildStandaloneVideoCard(video) {
+export function buildStandaloneVideoCard(video, eager = false) {
   const parsed = parseVideoUrl(video.videoUrl, video.aspectRatio);
   const isVertical = (video.aspectRatio === "9:16" || parsed.aspectRatio === "9:16");
   const thumbUrl = video.thumbnailUrl || parsed.thumbnailUrl || parsed.fallbackThumb || "https://images.unsplash.com/photo-1574717024653-61fd2cf4d44d?auto=format&fit=crop&w=800&q=80";
-  const categoryClean = (video.category || 'Production').replace(/\s*\([^)]*\)/g, '').trim();
+  const categoryClean = cardCategoryLabel(video, currentCategory);
+  const subCat = getSubCategory(video);
 
   return `
     <div class="bento-card bento-card-hover p-4 sm:p-5 flex flex-col h-full group cursor-pointer"
@@ -193,7 +238,7 @@ export function buildStandaloneVideoCard(video) {
           <span class="w-1.5 h-1.5 rounded-full ${isVertical ? 'bg-orange-500' : 'bg-neutral-400'} shrink-0"></span>
           <span class="truncate">${categoryClean}</span>
         </span>
-        <span class="text-[11px] font-medium text-neutral-400 tracking-wide shrink-0">
+        <span class="text-[11px] font-medium text-neutral-500 tracking-wide shrink-0">
           1 Video • ${isVertical ? '9:16 Reel' : '16:9'}
         </span>
       </div>
@@ -205,7 +250,8 @@ export function buildStandaloneVideoCard(video) {
           <img 
             src="${thumbUrl}" 
             alt="${video.title}" 
-            loading="lazy"
+            width="${isVertical ? 1080 : 1920}" height="${isVertical ? 1920 : 1080}"
+            loading="${eager ? 'eager' : 'lazy'}" decoding="async"
             onerror="this.src='https://images.unsplash.com/photo-1536240478700-b869070f9279?auto=format&fit=crop&w=800&q=80'"
             class="video-card-thumb w-full h-full object-cover opacity-90 group-hover:opacity-100 transition-opacity duration-300" />
           
@@ -229,23 +275,24 @@ export function buildStandaloneVideoCard(video) {
       <div class="video-card-bottom-group mt-auto flex flex-col">
         <!-- Video Title & Details -->
         <div class="video-card-details">
-          <h3 class="text-base font-semibold text-neutral-900 group-hover:text-[#EB7A25] transition-colors line-clamp-1">
+          ${subCat ? `<span class="sub-cat-tag"><span class="truncate">${subCat}</span></span>` : ''}
+          <h3 class="text-base font-semibold text-neutral-900 group-hover:text-[#EB7A25] transition-colors line-clamp-2 leading-snug">
             ${video.title}
           </h3>
-          <p class="text-xs text-neutral-500 mt-1 line-clamp-2 leading-relaxed">
+          <p class="text-xs text-neutral-500 mt-2 line-clamp-2 leading-relaxed">
             ${video.description || 'High-impact pacing, dynamic cuts, and cinematic sound design.'}
           </p>
         </div>
 
         <!-- Consistent Bottom Footer Bar -->
         <div class="pt-3 mt-2 border-t border-neutral-100 flex items-center justify-between gap-2">
-          <span class="text-[10px] font-semibold text-neutral-400 uppercase tracking-wider">
+          <span class="text-[10px] font-semibold text-neutral-500 uppercase tracking-wider">
             Single Cut
           </span>
           <div class="flex items-center gap-1.5 flex-wrap">
             <button 
               type="button" 
-              class="step-tab active text-xs px-3 py-1.5 min-h-[36px] min-w-[36px] inline-flex items-center justify-center"
+              class="step-tab active text-xs px-3 py-1.5 min-h-[44px] min-w-[44px] inline-flex items-center justify-center"
               title="${video.title}">
               01
             </button>
@@ -257,13 +304,17 @@ export function buildStandaloneVideoCard(video) {
   `;
 }
 
-export function buildClientSeriesCard(group) {
-  const activeVideo = group.videos[0];
+export function buildClientSeriesCard(group, eager = false) {
+  // When a filter is active, open the card on the first matching video
+  const startIndex = (group.activeIndex >= 0 && group.videos[group.activeIndex]) ? group.activeIndex : 0;
+  const activeVideo = group.videos[startIndex];
+  const matchSet = group.matchIndexes ? new Set(group.matchIndexes) : null;
+  const subCat = getSubCategory(activeVideo);
   const parsed = parseVideoUrl(activeVideo.videoUrl, activeVideo.aspectRatio);
   const isVertical = (activeVideo.aspectRatio === "9:16" || parsed.aspectRatio === "9:16");
   const thumbUrl = activeVideo.thumbnailUrl || parsed.thumbnailUrl || parsed.fallbackThumb || "https://images.unsplash.com/photo-1574717024653-61fd2cf4d44d?auto=format&fit=crop&w=800&q=80";
   const videoCountText = group.videos.length === 1 ? '1 Video' : `${group.videos.length} Videos`;
-  const categoryClean = (group.category || 'Production').replace(/\s*\([^)]*\)/g, '').trim();
+  const categoryClean = cardCategoryLabel(activeVideo, currentCategory);
 
   // Normalize client names (e.g. Wagdy's W1) for clean single-line header fit
   let clientDisplayName = group.clientName;
@@ -277,7 +328,7 @@ export function buildClientSeriesCard(group) {
     <div class="bento-card bento-card-hover p-4 sm:p-5 flex flex-col h-full group cursor-pointer"
          id="client-card-${group.groupId}"
          data-group-id="${group.groupId}"
-         data-active-index="0"
+         data-active-index="${startIndex}"
          onclick="window.appOpenClientTheater('${group.groupId}')">
       
       <!-- Card Header: Micro Pill Client Brand + Video Count -->
@@ -286,8 +337,8 @@ export function buildClientSeriesCard(group) {
           <span class="w-1.5 h-1.5 rounded-full bg-[#EB7A25] shrink-0"></span>
           <span class="truncate">${clientDisplayName}</span>
         </span>
-        <span class="text-[11px] font-medium text-neutral-400 tracking-wide shrink-0">
-          ${videoCountText} • ${categoryClean}
+        <span class="text-[11px] font-medium text-neutral-500 tracking-wide shrink-0">
+          ${videoCountText} • <span id="client-cat-${group.groupId}">${categoryClean}</span>
         </span>
       </div>
 
@@ -300,7 +351,8 @@ export function buildClientSeriesCard(group) {
             id="client-thumb-${group.groupId}"
             src="${thumbUrl}" 
             alt="${activeVideo.title}" 
-            loading="lazy"
+            width="${isVertical ? 1080 : 1920}" height="${isVertical ? 1920 : 1080}"
+            loading="${eager ? 'eager' : 'lazy'}" decoding="async"
             onerror="this.src='https://images.unsplash.com/photo-1536240478700-b869070f9279?auto=format&fit=crop&w=800&q=80'"
             class="video-card-thumb w-full h-full object-cover opacity-90 group-hover:opacity-100 transition-opacity duration-300" />
           
@@ -322,17 +374,18 @@ export function buildClientSeriesCard(group) {
       <div class="video-card-bottom-group mt-auto flex flex-col">
         <!-- Video Title & Details -->
         <div class="video-card-details cursor-pointer" onclick="window.appOpenClientTheater('${group.groupId}')">
-          <h3 id="client-title-${group.groupId}" class="text-base font-semibold text-neutral-900 group-hover:text-[#EB7A25] transition-colors line-clamp-1">
+          <span id="client-sub-${group.groupId}" class="sub-cat-tag ${subCat ? '' : 'hidden'}"><span class="truncate">${subCat}</span></span>
+          <h3 id="client-title-${group.groupId}" class="text-base font-semibold text-neutral-900 group-hover:text-[#EB7A25] transition-colors line-clamp-2 leading-snug">
             ${activeVideo.title}
           </h3>
-          <p id="client-desc-${group.groupId}" class="text-xs text-neutral-500 mt-1 line-clamp-2 leading-relaxed">
+          <p id="client-desc-${group.groupId}" class="text-xs text-neutral-500 mt-2 line-clamp-2 leading-relaxed">
             ${activeVideo.description || ('Campaign series for ' + group.clientName)}
           </p>
         </div>
 
         <!-- In-Card Sequence Switcher (Consistent across ALL cards) -->
         <div class="pt-3 mt-2 border-t border-neutral-100 flex items-center justify-between gap-2">
-          <span class="text-[10px] font-semibold text-neutral-400 uppercase tracking-wider">
+          <span class="text-[10px] font-semibold text-neutral-500 uppercase tracking-wider">
             ${group.videos.length > 1 ? 'Series' : 'Single Cut'}
           </span>
           <div class="flex items-center gap-1.5 flex-wrap">
@@ -341,8 +394,8 @@ export function buildClientSeriesCard(group) {
                 type="button" 
                 id="tab-${group.groupId}-${idx}"
                 onclick="event.stopPropagation(); window.appSwitchClientVideo('${group.groupId}', ${idx});"
-                class="step-tab text-xs px-3 py-1.5 min-h-[36px] min-w-[36px] inline-flex items-center justify-center ${idx === 0 ? 'active' : ''}"
-                title="${v.title}">
+                class="step-tab text-xs px-3 py-1.5 min-h-[44px] min-w-[44px] inline-flex items-center justify-center ${idx === startIndex ? 'active' : ''} ${matchSet ? (matchSet.has(idx) ? 'filter-match' : 'filter-miss') : ''}"
+                title="${v.title}${matchSet && matchSet.has(idx) ? ' — matches your filter' : ''}">
                 ${String(idx + 1).padStart(2, '0')}
               </button>
             `).join('')}
@@ -354,11 +407,11 @@ export function buildClientSeriesCard(group) {
   `;
 }
 
-export function renderCard(item) {
+export function renderCard(item, eager = false) {
   if (item.isGroup) {
-    return buildClientSeriesCard(item);
+    return buildClientSeriesCard(item, eager);
   }
-  return buildStandaloneVideoCard(item);
+  return buildStandaloneVideoCard(item, eager);
 }
 
 // ============================================================================
@@ -400,6 +453,16 @@ export function switchClientVideo(groupId, index) {
     descEl.textContent = v.description || ('Campaign series for ' + group.clientName);
   }
 
+  const catEl = document.getElementById(`client-cat-${groupId}`);
+  if (catEl) catEl.textContent = cardCategoryLabel(v, currentCategory);
+
+  const subEl = document.getElementById(`client-sub-${groupId}`);
+  if (subEl) {
+    const sub = getSubCategory(v);
+    subEl.innerHTML = `<span class="truncate">${sub}</span>`;
+    subEl.classList.toggle("hidden", !sub);
+  }
+
   const durEl = document.getElementById(`client-dur-${groupId}`);
   if (durEl) {
     if (v.duration) {
@@ -435,13 +498,13 @@ export function renderFeaturedVideos(videos) {
   if (!videos || videos.length === 0) {
     featuredContainer.innerHTML = `
       <div class="bento-card p-12 w-full text-center space-y-2">
-        <div class="w-10 h-10 rounded-2xl bg-neutral-100 border border-black/5 flex items-center justify-center mx-auto text-neutral-400 mb-3">
+        <div class="w-10 h-10 rounded-2xl bg-neutral-100 border border-black/5 flex items-center justify-center mx-auto text-neutral-500 mb-3">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/>
           </svg>
         </div>
         <p class="text-sm font-semibold text-neutral-800">No Featured Videos Yet</p>
-        <p class="text-xs text-neutral-400 max-w-sm mx-auto">Curated showcase videos will appear here once added in the Admin Dashboard.</p>
+        <p class="text-xs text-neutral-500 max-w-sm mx-auto">Curated showcase videos will appear here once added in the Admin Dashboard.</p>
       </div>
     `;
     return;
@@ -453,7 +516,7 @@ export function renderFeaturedVideos(videos) {
   // Siran, Sclinic, Wagdy's W1, Huwa, Wagdy's W2, Jaz Store (keep 16:9 like Re-edited in videos.html)
   const verticalItems = groupedItems.filter(item => {
     if (item.isGroup && item.videos && item.videos.length > 0) {
-      const v = item.videos[0];
+      const v = item.videos[item.activeIndex] || item.videos[0];
       return v.aspectRatio === "9:16" || item.aspectRatio === "9:16";
     }
     return item.aspectRatio === "9:16";
@@ -483,12 +546,13 @@ export function renderFeaturedVideos(videos) {
   // Render each item wrapped in a carousel-slide container
   featuredContainer.innerHTML = displayList.map((item, idx) => `
     <div class="carousel-slide flex-shrink-0 flex flex-col" data-slide-index="${idx}">
-      ${renderCard(item)}
+      ${renderCard(item, true)}
     </div>
   `).join("");
 
   // Initialize crisp grid-aligned carousel
   initFeaturedCarousel(displayList.length);
+  initInteractiveCards();
 }
 
 export function initFeaturedCarousel(totalSlides) {
@@ -545,9 +609,11 @@ export function initFeaturedCarousel(totalSlides) {
       const numDots = maxIndex + 1;
       dotsContainer.innerHTML = Array.from({ length: numDots }).map((_, i) => `
         <button type="button" 
-          class="carousel-dot h-2 rounded-full transition-all duration-300 ${i === featuredCarouselIndex ? 'w-6 bg-[#EB7A25]' : 'w-2 bg-neutral-300 hover:bg-neutral-400'}" 
+          class="carousel-dot" 
           data-index="${i}" 
-          aria-label="Go to carousel slide ${i + 1}">
+          aria-label="Go to carousel slide ${i + 1}"
+          aria-current="${i === featuredCarouselIndex ? 'true' : 'false'}">
+          <span class="${i === featuredCarouselIndex ? 'w-6 bg-[#EB7A25]' : 'w-2 bg-neutral-400 group-hover:bg-neutral-500'}"></span>
         </button>
       `).join("");
 
@@ -727,33 +793,74 @@ export function initFeaturedCarousel(totalSlides) {
 // ============================================================================
 // 6. GALLERY PAGE: FULL GRID & CATEGORY FILTERING
 // ============================================================================
+function videoMatchesSearch(v, queryText) {
+  if (!queryText) return true;
+  const hay = [
+    v.title, v.description, v.clientName, v.client, getSubCategory(v), ...getVideoCategories(v)
+  ].filter(Boolean).join(" ").toLowerCase();
+  return hay.includes(queryText);
+}
+
+function videoMatchesFilters(v, category, subCategory, queryText) {
+  return videoHasCategory(v, category) &&
+    (subCategory === "All" || getSubCategory(v) === subCategory) &&
+    videoMatchesSearch(v, queryText);
+}
+
+/**
+ * Gallery rendering. Series cards keep ALL their episodes (so numbering 01–04
+ * stays the same), but a card only shows up if at least one episode matches,
+ * and it opens directly on the first matching episode.
+ */
 export function renderGallery(videos, category = "All") {
   if (!galleryContainer) return;
 
-  let activeVideos = videos || [];
-  if (category !== "All") {
-    activeVideos = activeVideos.filter(v => v.category === category);
-  }
+  const allList = videos || [];
+  const queryText = (document.getElementById("gallery-search-input")?.value || "").toLowerCase().trim();
+  const subCategory = currentSubCategory;
+  const filtering = category !== "All" || subCategory !== "All" || Boolean(queryText);
+  const matches = v => videoMatchesFilters(v, category, subCategory, queryText);
 
-  const items = groupVideos(activeVideos);
+  const activeVideos = allList.filter(matches);
+  const grouped = groupVideos(allList);
+  const items = [];
+  grouped.forEach(item => {
+    if (!item.isGroup) {
+      if (matches(item)) items.push(item);
+      return;
+    }
+    const matchIndexes = [];
+    item.videos.forEach((v, i) => { if (matches(v)) matchIndexes.push(i); });
+    if (!matchIndexes.length) return;
+    // Keep the pinned cover when it matches the filter, otherwise jump to the first match
+    if (!matchIndexes.includes(item.activeIndex)) item.activeIndex = matchIndexes[0];
+    item.matchIndexes = filtering && matchIndexes.length < item.videos.length ? matchIndexes : null;
+    items.push(item);
+  });
+  currentGroupedItems = items;
 
   const counterEl = document.getElementById("gallery-count");
   if (counterEl) {
     const totalCount = activeVideos.length;
-    counterEl.textContent = `Showing ${items.length} cards (${totalCount} videos) in ${category === 'All' ? 'all categories' : category}`;
+    const where = category === 'All' ? 'all categories' : category;
+    const subTxt = subCategory !== 'All' ? ` › ${subCategory}` : '';
+    counterEl.textContent = filtering
+      ? `${totalCount} matching video${totalCount === 1 ? '' : 's'} in ${items.length} card${items.length === 1 ? '' : 's'} — ${where}${subTxt}`
+      : `Showing ${items.length} cards (${totalCount} videos) in all categories`;
   }
 
   if (items.length === 0) {
+    const searchTerm = (document.getElementById("gallery-search-input")?.value || "").trim();
     galleryContainer.innerHTML = `
       <div class="bento-card p-14 col-span-full text-center space-y-2">
-        <div class="w-10 h-10 rounded-2xl bg-neutral-100 border border-black/5 flex items-center justify-center mx-auto text-neutral-400 mb-3">
+        <div class="w-10 h-10 rounded-2xl bg-neutral-100 border border-black/5 flex items-center justify-center mx-auto text-neutral-500 mb-3">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M7 4v16M17 4v16M3 8h4m10 0h4M3 12h18M3 16h4m10 0h4M4 20h16a1 1 0 001-1V5a1 1 0 00-1-1H4a1 1 0 00-1 1v14a1 1 0 001 1z"/>
           </svg>
         </div>
         <p class="text-sm font-semibold text-neutral-800">No Videos Found</p>
-        <p class="text-xs text-neutral-400 max-w-sm mx-auto">
-          ${category === 'All' ? 'Portfolio videos will appear here once published in the Admin Dashboard.' : `No videos published under "${category}" yet.`}
+        <p class="text-xs text-neutral-500 max-w-sm mx-auto">
+          ${searchTerm ? `Nothing matches “${escapeHtml(searchTerm)}”. Try a client name like Sclinic or Huwa.` : (category === 'All' ? 'Portfolio videos will appear here once published in the Admin Dashboard.' : `No videos published under "${category}" yet.`)}
         </p>
       </div>
     `;
@@ -761,6 +868,78 @@ export function renderGallery(videos, category = "All") {
   }
 
   galleryContainer.innerHTML = items.map(renderCard).join("");
+  initInteractiveCards();
+}
+
+function escapeHtml(str) {
+  return String(str).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+// Show a video count on each filter pill and hide categories that have no videos
+export function annotateFilterPills(videos) {
+  const list = Array.isArray(videos) ? videos : [];
+  document.querySelectorAll(".filter-pill").forEach(pill => {
+    const cat = pill.getAttribute("data-category");
+    const n = cat === "All" ? list.length : list.filter(v => videoHasCategory(v, cat)).length;
+    let badge = pill.querySelector(".filter-count");
+    if (!badge) {
+      badge = document.createElement("span");
+      badge.className = "filter-count";
+      pill.appendChild(badge);
+    }
+    badge.textContent = String(n);
+    pill.hidden = cat !== "All" && n === 0 && list.length > 0;
+  });
+}
+
+// Second row of pills: sub categories inside the selected category
+export function renderSubCategoryPills() {
+  const wrap = document.getElementById("subcategory-filters");
+  if (!wrap) return;
+  const inCategory = allVideos.filter(v => videoHasCategory(v, currentCategory));
+  const counts = new Map();
+  inCategory.forEach(v => {
+    const sub = getSubCategory(v);
+    if (sub) counts.set(sub, (counts.get(sub) || 0) + 1);
+  });
+  if (!counts.size) {
+    wrap.innerHTML = "";
+    wrap.classList.add("hidden");
+    return;
+  }
+  const subs = Array.from(counts.keys()).sort((a, b) => a.localeCompare(b));
+  const pill = (value, label, n) => `
+    <button type="button" class="sub-filter-pill ${currentSubCategory === value ? 'active' : ''}"
+      data-sub="${escapeHtml(value)}" aria-pressed="${currentSubCategory === value}">
+      ${escapeHtml(label)}${n !== null ? ` <span class="filter-count">${n}</span>` : ''}
+    </button>`;
+  wrap.innerHTML = `<span class="text-[11px] font-semibold uppercase tracking-wider text-neutral-500 mr-1">Type</span>` +
+    pill("All", "All", null) + subs.map(sub => pill(sub, sub, counts.get(sub))).join("");
+  wrap.classList.remove("hidden");
+  wrap.querySelectorAll(".sub-filter-pill").forEach(btn => {
+    btn.addEventListener("click", () => {
+      currentSubCategory = btn.getAttribute("data-sub");
+      renderSubCategoryPills();
+      renderGallery(allVideos, currentCategory);
+    });
+  });
+}
+
+// Open the gallery pre-filtered from a link like videos.html?cat=AI,Motion%20Graphics
+// (comma = fallbacks: the first category that has videos wins; none -> stay on All)
+function applyCategoryFromUrl() {
+  const raw = new URLSearchParams(window.location.search).get("cat");
+  if (!raw) return;
+  const wanted = raw.split(",").map(c => c.trim()).filter(Boolean);
+  const pills = Array.from(document.querySelectorAll(".filter-pill"));
+  for (const cat of wanted) {
+    const pill = pills.find(p => p.getAttribute("data-category") === cat);
+    if (pill && !pill.hidden) {
+      pill.click();
+      pill.scrollIntoView({ behavior: "smooth", block: "center", inline: "center" });
+      return;
+    }
+  }
 }
 
 // Filter pills click handling
@@ -769,15 +948,17 @@ export function initGalleryFilters() {
   if (!filterPills.length) return;
 
   filterPills.forEach(pill => {
+    pill.setAttribute("aria-pressed", pill.classList.contains("active") ? "true" : "false");
     pill.addEventListener("click", () => {
       filterPills.forEach(p => {
-        p.classList.remove("bg-[#111111]", "text-white");
-        p.classList.add("bg-[#F4F4F6]", "text-[#71717A]");
+        const isActive = p === pill;
+        p.classList.toggle("active", isActive);
+        p.setAttribute("aria-pressed", isActive ? "true" : "false");
       });
-      pill.classList.remove("bg-[#F4F4F6]", "text-[#71717A]");
-      pill.classList.add("bg-[#111111]", "text-white");
 
       currentCategory = pill.getAttribute("data-category");
+      currentSubCategory = "All";
+      renderSubCategoryPills();
       renderGallery(allVideos, currentCategory);
     });
   });
@@ -785,16 +966,8 @@ export function initGalleryFilters() {
   // Search input support
   const searchInput = document.getElementById("gallery-search-input");
   if (searchInput) {
-    searchInput.addEventListener("input", (e) => {
-      const queryText = e.target.value.toLowerCase().trim();
-      const filtered = allVideos.filter(v => 
-        (currentCategory === "All" || v.category === currentCategory) &&
-        (v.title.toLowerCase().includes(queryText) || 
-         (v.description && v.description.toLowerCase().includes(queryText)) ||
-         (v.clientName && v.clientName.toLowerCase().includes(queryText)) ||
-         (v.client && v.client.toLowerCase().includes(queryText)))
-      );
-      renderGallery(filtered, currentCategory);
+    searchInput.addEventListener("input", () => {
+      renderGallery(allVideos, currentCategory);
     });
   }
 
@@ -819,6 +992,27 @@ export function initGalleryFilters() {
 // ============================================================================
 // 7. THEATER MODAL (FULLSCREEN VIDEO VIEWER & CLIENT PLAYLIST)
 // ============================================================================
+let lastFocusedElement = null;
+
+function showTheater() {
+  if (!theaterModal) return;
+  // Remember the trigger only when the dialog is opening fresh
+  if (theaterModal.classList.contains("hidden")) {
+    lastFocusedElement = document.activeElement;
+  }
+  theaterModal.classList.remove("hidden");
+  theaterModal.classList.add("flex");
+  theaterModal.setAttribute("aria-hidden", "false");
+  requestAnimationFrame(() => {
+    theaterModal.classList.add("theater-modal-active");
+  });
+  document.body.style.overflow = "hidden";
+  const closeBtn = document.getElementById("modal-close-btn");
+  if (closeBtn) {
+    setTimeout(() => closeBtn.focus(), 60);
+  }
+}
+
 export function openTheater(videoId) {
   const video = allVideos.find(v => v.id === videoId);
   if (!video || !theaterModal || !theaterContent) return;
@@ -840,7 +1034,7 @@ export function openTheater(videoId) {
   } catch (e) {}
 
   if (modalTitle) modalTitle.textContent = video.title;
-  if (modalCategory) modalCategory.textContent = video.category || 'Production';
+  if (modalCategory) modalCategory.textContent = fullCategoryLabel(video);
 
   theaterContent.innerHTML = createTheaterEmbed(video);
   theaterModal.querySelectorAll(".play-button-overlay").forEach(el => el.remove());
@@ -862,12 +1056,7 @@ export function openTheater(videoId) {
     theaterPlaylistContainer.classList.add("hidden");
   }
 
-  theaterModal.classList.remove("hidden");
-  theaterModal.classList.add("flex");
-  requestAnimationFrame(() => {
-    theaterModal.classList.add("theater-modal-active");
-  });
-  document.body.style.overflow = "hidden";
+  showTheater();
 }
 
 export function openClientTheater(groupId, specificIndex = null) {
@@ -900,7 +1089,7 @@ export function openClientTheater(groupId, specificIndex = null) {
   }
 
   if (modalTitle) modalTitle.textContent = `${group.clientName} — ${video.title}`;
-  if (modalCategory) modalCategory.textContent = `${group.category} • Episode ${String(activeIdx + 1).padStart(2, '0')} of ${String(group.videos.length).padStart(2, '0')}`;
+  if (modalCategory) modalCategory.textContent = `${fullCategoryLabel(video)} • Episode ${String(activeIdx + 1).padStart(2, '0')} of ${String(group.videos.length).padStart(2, '0')}`;
 
   theaterContent.innerHTML = createTheaterEmbed(video);
   theaterModal.querySelectorAll(".play-button-overlay").forEach(el => el.remove());
@@ -969,12 +1158,7 @@ export function openClientTheater(groupId, specificIndex = null) {
     }
   }
 
-  theaterModal.classList.remove("hidden");
-  theaterModal.classList.add("flex");
-  requestAnimationFrame(() => {
-    theaterModal.classList.add("theater-modal-active");
-  });
-  document.body.style.overflow = "hidden";
+  showTheater();
 }
 
 export function stepModalProject(direction) {
@@ -1036,6 +1220,7 @@ export function closeTheater() {
   } catch (e) {}
 
   theaterModal.classList.remove("theater-modal-active");
+  theaterModal.setAttribute("aria-hidden", "true");
   setTimeout(() => {
     if (!currentActiveVideoId) {
       theaterContent.innerHTML = "";
@@ -1046,6 +1231,10 @@ export function closeTheater() {
       theaterModal.classList.add("hidden");
       theaterModal.classList.remove("flex");
       document.body.style.overflow = "";
+      if (lastFocusedElement && typeof lastFocusedElement.focus === "function") {
+        lastFocusedElement.focus();
+      }
+      lastFocusedElement = null;
     }
   }, 220);
 }
@@ -1158,6 +1347,34 @@ export function initScrollReveal() {
       el.style.transitionDelay = `${delay}ms`;
     }
     observer.observe(el);
+  });
+}
+
+// Make div-based clickable cards reachable and operable from the keyboard
+export function initInteractiveCards() {
+  document.querySelectorAll(".bento-card[onclick]").forEach(card => {
+    if (card.tagName === "A" || card.tagName === "BUTTON") return;
+
+    if (!card.hasAttribute("role")) card.setAttribute("role", "button");
+    if (!card.hasAttribute("tabindex")) card.setAttribute("tabindex", "0");
+
+    if (!card.getAttribute("aria-label")) {
+      const title = card.querySelector("h3")?.textContent?.trim();
+      if (title) {
+        card.setAttribute("aria-label", `Open video: ${title}`);
+      }
+    }
+
+    if (card.dataset.kbBound === "true") return;
+    card.dataset.kbBound = "true";
+
+    card.addEventListener("keydown", (e) => {
+      if (e.target !== card) return;
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        card.click();
+      }
+    });
   });
 }
 
@@ -1274,14 +1491,18 @@ export function initFloatingMenu() {
     adminLink.classList.add("flex");
   }
 
-  // Keyboard shortcut Shift + Alt + A to access admin
+  // Keyboard shortcut Alt + M (Option + M on Mac) to open the admin page.
+  // Uses e.code so it works with any keyboard layout (Arabic, English, Mac µ).
   document.addEventListener("keydown", (e) => {
-    if (e.shiftKey && e.altKey && (e.key === "A" || e.key === "a")) {
+    if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.code === "KeyM") {
+      e.preventDefault();
       window.location.href = "admin.html";
     }
   });
 
   if (!menuBtn || !popover) return;
+
+  menuBtn.setAttribute("aria-expanded", menuBtn.getAttribute("aria-expanded") || "false");
 
   function toggleMenu(e) {
     if (e) e.stopPropagation();
@@ -1296,11 +1517,13 @@ export function initFloatingMenu() {
   function openMenu() {
     popover.classList.add("popover-open");
     menuBtn.classList.add("is-active");
+    menuBtn.setAttribute("aria-expanded", "true");
   }
 
   function closeMenu() {
     popover.classList.remove("popover-open");
     menuBtn.classList.remove("is-active");
+    menuBtn.setAttribute("aria-expanded", "false");
   }
 
   menuBtn.addEventListener("click", toggleMenu);
@@ -1361,6 +1584,13 @@ export function initContactPills() {
 
   if (!emailPill) return;
 
+  emailPill.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      emailPill.click();
+    }
+  });
+
   emailPill.addEventListener("click", (e) => {
     e.preventDefault();
     const email = "uncommonmino@gmail.com";
@@ -1397,8 +1627,12 @@ export function initHeroTitleRotator() {
   if (items.length <= 1) return;
 
   const ampersand = document.querySelector(".hero-ampersand");
+  const pauseBtn = document.getElementById("hero-motion-toggle");
+  const pauseLabel = document.getElementById("hero-motion-toggle-label");
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   let currentIndex = 0;
   let intervalId = null;
+  let userPaused = false;
   const ROTATE_INTERVAL = 3000;
 
   function rotateTitle() {
@@ -1432,8 +1666,14 @@ export function initHeroTitleRotator() {
     }, 550);
   }
 
+  function shouldRotate() {
+    return !reduceMotion.matches && !userPaused && !document.hidden && !rotatorContainer.matches(":hover");
+  }
+
   function startRotation() {
     if (intervalId) clearInterval(intervalId);
+    intervalId = null;
+    if (!shouldRotate()) return;
     intervalId = setInterval(rotateTitle, ROTATE_INTERVAL);
   }
 
@@ -1444,8 +1684,40 @@ export function initHeroTitleRotator() {
     }
   }
 
-  // Start initial rotation cycle
-  startRotation();
+  function updatePauseUI() {
+    if (!pauseBtn) return;
+    pauseBtn.setAttribute("aria-pressed", userPaused ? "true" : "false");
+    pauseBtn.hidden = reduceMotion.matches;
+    pauseBtn.disabled = reduceMotion.matches;
+    if (pauseLabel) {
+      pauseLabel.textContent = userPaused ? "Resume headline" : "Pause headline";
+    }
+  }
+
+  if (pauseBtn) {
+    pauseBtn.addEventListener("click", () => {
+      userPaused = !userPaused;
+      updatePauseUI();
+      if (userPaused) {
+        stopRotation();
+      } else {
+        startRotation();
+      }
+    });
+  }
+
+  // Respect the OS reduced-motion setting live, not just at load
+  const onMotionPreferenceChange = () => {
+    updatePauseUI();
+    if (reduceMotion.matches) {
+      stopRotation();
+    } else {
+      startRotation();
+    }
+  };
+  if (typeof reduceMotion.addEventListener === "function") {
+    reduceMotion.addEventListener("change", onMotionPreferenceChange);
+  }
 
   // Pause when browser tab is inactive, resume when active
   document.addEventListener("visibilitychange", () => {
@@ -1456,9 +1728,14 @@ export function initHeroTitleRotator() {
     }
   });
 
-  // Pause on hover over rotator
+  // Pause on hover/focus over the rotator
   rotatorContainer.addEventListener("mouseenter", stopRotation);
   rotatorContainer.addEventListener("mouseleave", startRotation);
+  rotatorContainer.addEventListener("focusin", stopRotation);
+  rotatorContainer.addEventListener("focusout", startRotation);
+
+  updatePauseUI();
+  startRotation();
 }
 
 // ============================================================================
@@ -1518,6 +1795,7 @@ async function bootstrapApp() {
   initCairoClock();
   initModalShare();
   initScrollReveal();
+  initInteractiveCards();
 
   // Modal "Inquire about a video project →" link: closes player & glides to contact
   const modalInquireLink = document.getElementById("modal-inquire-link");
@@ -1540,8 +1818,8 @@ async function bootstrapApp() {
     });
   }
 
-  // Footer "Contact" links
-  document.querySelectorAll('footer a[href="#contact"]').forEach(link => {
+  // Footer "Contact" links + header "Hire me"
+  document.querySelectorAll('footer a[href="#contact"], a[data-scroll-contact]').forEach(link => {
     link.addEventListener("click", (e) => {
       e.preventDefault();
       scrollToContact(true);
@@ -1549,6 +1827,7 @@ async function bootstrapApp() {
   });
 
   const videos = await loadVideos();
+  updateCategoryCounts(videos);
 
   if (featuredContainer) {
     renderFeaturedVideos(videos);
@@ -1556,7 +1835,10 @@ async function bootstrapApp() {
 
   if (galleryContainer) {
     initGalleryFilters();
+    annotateFilterPills(videos);
+    renderSubCategoryPills();
     renderGallery(videos, "All");
+    applyCategoryFromUrl();
   }
 
   // Check for direct video deep-link (?v=...)

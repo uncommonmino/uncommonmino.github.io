@@ -26,6 +26,13 @@ import {
 } from "./firebase-config.js?v=2.8.0";
 
 import { parseVideoUrl } from "./videoParser.js?v=2.8.0";
+import {
+  CATEGORIES,
+  CATEGORY_VALUES,
+  getVideoCategories,
+  getSubCategory,
+  cleanCategoryLabel
+} from "./categories.js?v=3.2.0";
 
 // ============================================================================
 // STATE
@@ -61,7 +68,50 @@ const inputVideoId = document.getElementById("video-id");
 const inputTitle = document.getElementById("video-title");
 const inputUrl = document.getElementById("video-url");
 const inputThumb = document.getElementById("video-thumb");
-const inputCategory = document.getElementById("video-category");
+const categoriesGroup = document.getElementById("video-categories");
+const categoriesError = document.getElementById("video-categories-error");
+const inputSubCategory = document.getElementById("video-subcategory");
+const subCategoryOptions = document.getElementById("subcategory-options");
+const previewSubCategoryBadge = document.getElementById("preview-subcategory-badge");
+const DEFAULT_CATEGORIES = ["Reels & Shorts (9:16)"];
+
+// Render the category checkbox pills once from the shared list
+function renderCategoryCheckboxes() {
+  if (!categoriesGroup) return;
+  categoriesGroup.innerHTML = CATEGORIES.map(c => `
+    <label class="cat-check">
+      <input type="checkbox" name="video-categories" value="${c.value}" />
+      <span>${c.label}</span>
+    </label>`).join("");
+}
+
+function getCheckedCategories() {
+  if (!categoriesGroup) return [];
+  return Array.from(categoriesGroup.querySelectorAll('input[type="checkbox"]:checked')).map(cb => cb.value);
+}
+
+function setCheckedCategories(list) {
+  if (!categoriesGroup) return;
+  const wanted = new Set(list || []);
+  // Keep a legacy category that is no longer in the shared list selectable
+  wanted.forEach(val => {
+    if (!CATEGORY_VALUES.includes(val) && !categoriesGroup.querySelector(`input[value="${CSS.escape(val)}"]`)) {
+      categoriesGroup.insertAdjacentHTML("beforeend", `
+        <label class="cat-check"><input type="checkbox" name="video-categories" value="${val.replace(/"/g, "&quot;")}" /><span>${val}</span></label>`);
+    }
+  });
+  categoriesGroup.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+    cb.checked = wanted.has(cb.value);
+  });
+  if (categoriesError) categoriesError.classList.add("hidden");
+}
+
+// Fill the sub category suggestions from what is already in the database
+function renderSubCategoryOptions() {
+  if (!subCategoryOptions) return;
+  const subs = Array.from(new Set(videosList.map(getSubCategory).filter(Boolean))).sort((a, b) => a.localeCompare(b));
+  subCategoryOptions.innerHTML = subs.map(s => `<option value="${s.replace(/"/g, "&quot;")}"></option>`).join("");
+}
 const inputAspect = document.getElementById("video-aspect");
 const inputDuration = document.getElementById("video-duration");
 const inputOrder = document.getElementById("video-order");
@@ -295,6 +345,7 @@ export async function fetchAdminVideos() {
     renderAdminTableClientFilters();
     renderFilteredVideos();
     updateStats(videosList);
+    renderSubCategoryOptions();
     updateLiveFormPreview();
   } catch (err) {
     console.error("Error fetching videos:", err);
@@ -317,7 +368,99 @@ function updateStats(videos) {
     featuredWarningBadge.classList.add("hidden");
   }
 
+  const hidden = videos.filter(v => v.isVisible === false).length;
+  const totalSub = document.getElementById("stat-total-sub");
+  if (totalSub) {
+    totalSub.textContent = hidden ? `${total - hidden} public • ${hidden} hidden` : "All published on the site";
+  }
+
+  const clients = new Set(
+    videos.map(v => (v.clientName || "").trim().toLowerCase()).filter(Boolean)
+  );
+  const clientsEl = document.getElementById("stat-clients");
+  if (clientsEl) clientsEl.textContent = clients.size;
+  const clientsSub = document.getElementById("stat-clients-sub");
+  if (clientsSub) {
+    const standalone = videos.filter(v => !(v.clientName || "").trim()).length;
+    clientsSub.textContent = standalone
+      ? `Series cards • ${standalone} standalone video${standalone === 1 ? "" : "s"}`
+      : "Series cards in the gallery";
+  }
+
+  renderHealthCheck(videos);
   renderCarouselPinnedStrip(videos);
+}
+
+// ============================================================================
+// PORTFOLIO HEALTH CHECK — flags what a visitor would notice on public cards
+// ============================================================================
+const PUBLIC_CATEGORIES = CATEGORY_VALUES;
+const PLACEHOLDER_CLIENT = /^(re-?edited|test|untitled|sample|demo|n\/?a|none|misc|other)$/i;
+
+function escapeHtmlAdmin(str) {
+  return String(str ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+function getVideoIssues(v) {
+  const issues = [];
+  const client = (v.clientName || "").trim();
+  if (client && PLACEHOLDER_CLIENT.test(client)) {
+    issues.push(`Client name “${client}” shows on the public card — use the brand name`);
+  }
+  if (!(v.thumbnailUrl || "").trim()) issues.push("No thumbnail — the card shows a dark placeholder");
+  if (!(v.description || "").trim()) issues.push("No description — the card text is empty");
+  if (!(v.duration || "").trim()) issues.push("No duration — the time badge is missing");
+  const cats = getVideoCategories(v);
+  if (!cats.length) issues.push("No category — it only shows under “All Projects”");
+  cats.filter(c => !PUBLIC_CATEGORIES.includes(c)).forEach(c => {
+    issues.push(`Category “${c}” has no filter in the gallery`);
+  });
+  if ((v.title || "").length > 70) issues.push("Title is long and gets cut off on cards");
+  return issues;
+}
+
+function renderHealthCheck(videos) {
+  const listEl = document.getElementById("health-check-list");
+  const statEl = document.getElementById("stat-health");
+  const statSub = document.getElementById("stat-health-sub");
+
+  const publicVideos = videos.filter(v => v.isVisible !== false);
+  const flagged = publicVideos
+    .map(v => ({ v, issues: getVideoIssues(v) }))
+    .filter(item => item.issues.length > 0);
+
+  if (statEl) {
+    statEl.textContent = flagged.length ? `${flagged.length} to fix` : "All good";
+    statEl.className = `text-3xl font-bold mt-1 ${flagged.length ? "text-[#EB7A25]" : "text-emerald-600"}`;
+  }
+  if (statSub) {
+    statSub.textContent = flagged.length
+      ? `of ${publicVideos.length} public videos need attention`
+      : "Every public card looks finished";
+  }
+  if (!listEl) return;
+
+  if (!flagged.length) {
+    listEl.innerHTML = `<li class="flex items-center gap-2 text-sm text-emerald-700 font-medium">
+      <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+      Every public video has a client, thumbnail, description and duration.
+    </li>`;
+    return;
+  }
+
+  listEl.innerHTML = flagged.map(({ v, issues }) => `
+    <li class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-2xl bg-[#F7F7F5] border border-black/5">
+      <div class="min-w-0">
+        <p class="text-sm font-semibold text-neutral-900 truncate">${escapeHtmlAdmin(v.title || "Untitled video")}</p>
+        <div class="flex flex-wrap gap-1.5 mt-1.5">
+          ${issues.map(i => `<span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200">${escapeHtmlAdmin(i)}</span>`).join("")}
+        </div>
+      </div>
+      <button type="button" onclick="window.adminEditVideo('${escapeHtmlAdmin(v.id)}')"
+        class="shrink-0 text-xs font-semibold px-4 py-2 rounded-full bg-[#111111] hover:bg-black text-white transition-colors cursor-pointer">
+        Fix
+      </button>
+    </li>`).join("");
 }
 
 function renderCarouselPinnedStrip(videos) {
@@ -591,7 +734,8 @@ export function updateLiveFormPreview() {
   const title = inputTitle ? inputTitle.value.trim() : "";
   const url = inputUrl ? inputUrl.value.trim() : "";
   const thumb = inputThumb ? inputThumb.value.trim() : "";
-  const category = inputCategory ? inputCategory.value : "Commercials & Ads";
+  const categories = getCheckedCategories();
+  const subCategory = inputSubCategory ? inputSubCategory.value.trim() : "";
   const aspect = inputAspect ? inputAspect.value : "9:16";
   const clientName = inputClientName ? inputClientName.value.trim() : "";
   const desc = inputDesc ? inputDesc.value.trim() : "";
@@ -626,7 +770,13 @@ export function updateLiveFormPreview() {
 
   // Category badge
   if (previewCategoryBadge) {
-    previewCategoryBadge.textContent = category;
+    previewCategoryBadge.textContent = categories.length
+      ? categories.map(cleanCategoryLabel).join(" · ")
+      : "No category yet";
+  }
+  if (previewSubCategoryBadge) {
+    previewSubCategoryBadge.textContent = subCategory;
+    previewSubCategoryBadge.classList.toggle("hidden", !subCategory);
   }
 
   // Client badge
@@ -660,20 +810,29 @@ export function initVideoForm() {
       const url = e.target.value.toLowerCase();
       if (url.includes("/shorts/") || url.includes("tiktok.com") || url.includes("instagram.com/reel/")) {
         if (inputAspect) inputAspect.value = "9:16";
-        if (inputCategory) inputCategory.value = "Reels & Shorts (9:16)";
+        const current = getCheckedCategories();
+        if (!current.includes("Reels & Shorts (9:16)")) {
+          setCheckedCategories(["Reels & Shorts (9:16)", ...current]);
+        }
       }
       updateLiveFormPreview();
     });
   }
 
-  // Sync category change to 9:16
-  if (inputCategory) {
-    inputCategory.addEventListener("change", (e) => {
-      if (e.target.value === "Reels & Shorts (9:16)" && inputAspect) {
+  // Category checkboxes: ticking Reels switches the ratio to 9:16
+  renderCategoryCheckboxes();
+  setCheckedCategories(DEFAULT_CATEGORIES);
+  if (categoriesGroup) {
+    categoriesGroup.addEventListener("change", (e) => {
+      if (e.target.value === "Reels & Shorts (9:16)" && e.target.checked && inputAspect) {
         inputAspect.value = "9:16";
       }
+      if (categoriesError && getCheckedCategories().length) categoriesError.classList.add("hidden");
       updateLiveFormPreview();
     });
+  }
+  if (inputSubCategory) {
+    inputSubCategory.addEventListener("input", updateLiveFormPreview);
   }
 
   // Wire input listeners for Live Preview
@@ -698,7 +857,15 @@ export function initVideoForm() {
     const thumbnailUrl = inputThumb.value.trim();
     const clientName = inputClientName ? inputClientName.value.trim() : "";
     const clientOrder = inputClientOrder ? (Number(inputClientOrder.value) || 1) : 1;
-    const category = inputCategory.value;
+    const categories = getCheckedCategories();
+    if (!categories.length) {
+      if (categoriesError) categoriesError.classList.remove("hidden");
+      categoriesGroup?.scrollIntoView({ behavior: "smooth", block: "center" });
+      showNotice("Pick at least one category for this video.", "error");
+      return;
+    }
+    const category = categories[0]; // main category, kept for older code and filters
+    const subCategory = inputSubCategory ? inputSubCategory.value.trim().slice(0, 60) : "";
     const aspectRatio = inputAspect.value;
     const duration = inputDuration.value.trim();
     const order = Number(inputOrder.value) || 1;
@@ -740,6 +907,8 @@ export function initVideoForm() {
       clientName,
       clientOrder,
       category,
+      categories,
+      subCategory,
       aspectRatio,
       duration,
       order,
@@ -826,6 +995,8 @@ export function resetVideoForm() {
   if (inputAspect) inputAspect.value = "9:16";
   if (inputOrder) inputOrder.value = (videosList.length + 1).toString();
   if (inputFeaturedOrder) inputFeaturedOrder.value = "";
+  setCheckedCategories(DEFAULT_CATEGORIES);
+  if (inputSubCategory) inputSubCategory.value = "";
 
   renderClientPickerPills();
   updateLiveFormPreview();
@@ -917,7 +1088,8 @@ function getFilteredVideos() {
       const titleMatch = v.title && v.title.toLowerCase().includes(currentSearchQuery);
       const urlMatch = v.videoUrl && v.videoUrl.toLowerCase().includes(currentSearchQuery);
       const clientMatch = v.clientName && v.clientName.toLowerCase().includes(currentSearchQuery);
-      const categoryMatch = v.category && v.category.toLowerCase().includes(currentSearchQuery);
+      const categoryMatch = getVideoCategories(v).some(c => c.toLowerCase().includes(currentSearchQuery)) ||
+        getSubCategory(v).toLowerCase().includes(currentSearchQuery);
       const descMatch = v.description && v.description.toLowerCase().includes(currentSearchQuery);
       if (!titleMatch && !urlMatch && !clientMatch && !categoryMatch && !descMatch) {
         return false;
@@ -981,7 +1153,10 @@ function renderFilteredVideos() {
 
         <!-- Category -->
         <td class="px-3 py-3 text-xs font-medium text-neutral-600 whitespace-nowrap">
-          <span class="micro-pill max-w-[130px] truncate inline-block">${(v.category || 'Production').replace(/\s*\([^)]*\)/g, '').trim()}</span>
+          <div class="flex flex-wrap gap-1 max-w-[190px]">
+            ${(getVideoCategories(v).length ? getVideoCategories(v) : ['Production']).map(c => `<span class="micro-pill text-[10px] truncate">${cleanCategoryLabel(c)}</span>`).join('')}
+          </div>
+          ${getSubCategory(v) ? `<div class="text-[11px] text-[#B4521A] font-semibold mt-1 truncate max-w-[190px]">↳ ${getSubCategory(v)}</div>` : ''}
         </td>
 
         <!-- Aspect -->
@@ -1103,7 +1278,8 @@ export function editVideo(id) {
   inputThumb.value = v.thumbnailUrl || "";
   if (inputClientName) inputClientName.value = v.clientName || "";
   if (inputClientOrder) inputClientOrder.value = v.clientOrder || 1;
-  inputCategory.value = v.category || "Commercials & Ads";
+  setCheckedCategories(getVideoCategories(v).length ? getVideoCategories(v) : DEFAULT_CATEGORIES);
+  if (inputSubCategory) inputSubCategory.value = getSubCategory(v);
   inputAspect.value = v.aspectRatio || "9:16";
   inputDuration.value = v.duration || "";
   inputOrder.value = v.order || 1;
@@ -1322,7 +1498,9 @@ function initBackupAndSeed() {
               thumbnailUrl: item.thumbnailUrl || "",
               clientName: item.clientName || "",
               clientOrder: Number(item.clientOrder) || 1,
-              category: item.category || "Commercials & Ads",
+              category: getVideoCategories(item)[0] || "Commercials & Ads",
+              categories: getVideoCategories(item).length ? getVideoCategories(item) : ["Commercials & Ads"],
+              subCategory: getSubCategory(item),
               aspectRatio: item.aspectRatio || "16:9",
               duration: item.duration || "",
               order: Number(item.order) || (videosList.length + added + 1),

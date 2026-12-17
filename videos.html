@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Video Gallery — Mina Magdy | Video Editor &amp; Creative Problem Solver</title>
   <meta name="title" content="Video Gallery — Mina Magdy | Video Editor &amp; Creative Problem Solver" />
-  <meta name="description" content="High-retention 9:16 reels, commercial spots, podcasts &amp; dynamic motion graphics." />
+  <meta name="description" content="Watch real client work by Mina Magdy: scroll-stopping reels, brand commercials and podcasts for 16 brands and agencies." />
   <meta name="theme-color" content="#EB7A25" />
 
   <!-- Favicon & Mobile Touch Icons -->
@@ -19,7 +19,7 @@
   <meta property="og:locale" content="en_US" />
   <meta property="og:url" content="https://uncommonmino.github.io/videos.html" />
   <meta property="og:title" content="Video Gallery — Mina Magdy | Video Editor" />
-  <meta property="og:description" content="High-retention 9:16 reels, commercial spots, podcasts &amp; dynamic motion graphics." />
+  <meta property="og:description" content="Watch real client work by Mina Magdy: scroll-stopping reels, brand commercials and podcasts for 16 brands and agencies." />
   <meta property="og:image" content="https://uncommonmino.github.io/assets/og-preview.png" />
   <meta property="og:image:secure_url" content="https://uncommonmino.github.io/assets/og-preview.png" />
   <meta property="og:image:type" content="image/png" />
@@ -31,7 +31,7 @@
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:url" content="https://uncommonmino.github.io/videos.html" />
   <meta name="twitter:title" content="Video Gallery — Mina Magdy | Video Editor" />
-  <meta name="twitter:description" content="High-retention 9:16 reels, commercial spots, podcasts &amp; dynamic motion graphics." />
+  <meta name="twitter:description" content="Watch real client work by Mina Magdy: scroll-stopping reels, brand commercials and podcasts for 16 brands and agencies." />
   <meta name="twitter:image" content="https://uncommonmino.github.io/assets/og-preview.png" />
 
   <!-- Canonical URL & Google Fonts Preconnect (High-performance font loading) -->
@@ -50,7 +50,7 @@
             canvas: '#F7F7F5',
             brandOrange: '#EB7A25',
             brandDark: '#111111',
-            brandMuted: '#8E8E93',
+            brandMuted: '#6B6B70',
           },
           borderRadius: {
             'bento': '26px',
@@ -61,11 +61,13 @@
   </script>
 
   <!-- Custom Styles -->
-  <link rel="stylesheet" href="css/style.css?v=2.9.0" />
+  <link rel="stylesheet" href="css/style.css?v=3.2.1" />
 </head>
 
 <body
   class="bg-[#F7F7F5] text-[#111111] antialiased selection:bg-orange-100 selection:text-orange-900 min-h-screen flex flex-col justify-between">
+
+  <a href="#main-content" class="skip-link">Skip to main content</a>
 
   <!-- ========================================================================= -->
   <!-- TOP NAVIGATION BAR -->
@@ -88,13 +90,17 @@
     <!-- Right Controls Wrapper (Anchors Floating Bento Popover) -->
     <div class="relative flex items-center gap-3">
       <a href="index.html"
-        class="hidden sm:inline-flex text-xs font-semibold px-4 py-2 rounded-full bg-white border border-black/5 hover:border-black/20 text-neutral-700 hover:text-black shadow-xs transition-all items-center gap-1.5">
-        &larr; Back to Home
+        class="hidden sm:inline-flex text-xs font-semibold px-4 py-2 min-h-[44px] rounded-full bg-white border border-black/5 hover:border-black/20 text-neutral-700 hover:text-black shadow-xs transition-all items-center gap-1.5">
+        &larr; Home
+      </a>
+      <a href="#contact" data-scroll-contact
+        class="hidden md:inline-flex items-center gap-1.5 text-xs font-semibold px-5 py-2 min-h-[44px] rounded-full bg-[#111111] hover:bg-black text-white shadow-xs transition-all active:scale-95">
+        Hire me
       </a>
 
       <!-- Minimal circular menu button -->
-      <button id="mobile-menu-btn" aria-label="Toggle Menu"
-        class="w-10 h-10 rounded-full bg-white border border-black/5 flex flex-col items-center justify-center gap-1 shadow-xs hover:border-black/20 transition-all cursor-pointer relative z-50">
+      <button id="mobile-menu-btn" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="nav-floating-popover"
+        class="w-11 h-11 rounded-full bg-white border border-black/5 flex flex-col items-center justify-center gap-1 shadow-xs hover:border-black/20 transition-all cursor-pointer relative z-50">
         <span class="menu-bar menu-bar-top w-4 h-[1.75px] bg-neutral-800 rounded-full origin-center"></span>
         <span class="menu-bar menu-bar-bottom w-4 h-[1.75px] bg-neutral-800 rounded-full origin-center"></span>
       </button>
@@ -109,8 +115,10 @@
           <span>Video Gallery</span>
           <span class="w-1.5 h-1.5 rounded-full bg-[#EB7A25]"></span>
         </a>
+        <a href="index.html#services"
+          class="px-3.5 py-2 text-xs font-medium text-neutral-600 hover:text-black hover:bg-neutral-50 rounded-xl transition-colors">Services</a>
         <a href="index.html#featured-section"
-          class="px-3.5 py-2 text-xs font-medium text-neutral-600 hover:text-black hover:bg-neutral-50 rounded-xl transition-colors">Featured Productions</a>
+          class="px-3.5 py-2 text-xs font-medium text-neutral-600 hover:text-black hover:bg-neutral-50 rounded-xl transition-colors">Client Work</a>
         <a href="index.html#how-i-work"
           class="px-3.5 py-2 text-xs font-medium text-neutral-600 hover:text-black hover:bg-neutral-50 rounded-xl transition-colors">How
           I Work</a>
@@ -130,38 +138,121 @@
   <!-- ========================================================================= -->
   <!-- MAIN GALLERY CONTENT -->
   <!-- ========================================================================= -->
-  <main class="w-full max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8 flex-grow space-y-8">
+  <main id="main-content" class="w-full max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8 flex-grow space-y-8">
 
     <!-- Header & Filter Bar -->
     <section class="space-y-6">
-      <div class="max-w-3xl">
-        <span class="micro-pill mb-3">Portfolio Archives</span>
-        <h1 class="text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight text-[#111111]">
-          Video Production &amp; Editing Gallery
-        </h1>
-        <p class="text-sm sm:text-base text-[#8E8E93] mt-2 leading-relaxed">
-          A comprehensive collection of commercial spots, high-retention 9:16 reels, multi-camera podcasts, and 3D
-          motion design.
-        </p>
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5">
+        <div class="hero-intro-tile bento-card lg:col-span-8 p-6 sm:p-9 flex flex-col justify-between gap-6">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <span class="micro-pill">The work</span>
+            <span class="text-[11px] font-mono font-medium uppercase tracking-[0.14em] text-neutral-500">Tap any card to play</span>
+          </div>
+          <div class="space-y-4">
+            <h1 class="text-3xl sm:text-4xl md:text-[46px] font-bold tracking-tight text-[#111111] leading-[1.12]">
+              Every cut here was made for a <span class="text-[#EB7A25]">real brand.</span>
+            </h1>
+            <p class="text-base sm:text-lg text-[#4A4A50] max-w-xl leading-relaxed">
+              Reels, commercials and podcasts for clinics, retail, interiors, food &amp; drink and agencies.
+              Campaigns are grouped as series, so you can see how a story plays out across several episodes.
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-3">
+            <a href="#gallery-videos-grid"
+              class="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#111111] hover:bg-black text-white text-sm font-semibold shadow-xs transition-all active:scale-95">
+              Start watching <span aria-hidden="true">↓</span>
+            </a>
+            <a href="#contact" data-scroll-contact
+              class="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-white text-[#111111] text-sm font-semibold border border-black/10 hover:border-[#EB7A25] hover:text-[#EB7A25] transition-all">
+              Want one like this?
+            </a>
+          </div>
+        </div>
+
+        <div class="stats-tile bento-card lg:col-span-4 p-6 sm:p-7 flex flex-col justify-between gap-6 text-white">
+          <div class="flex items-center justify-between">
+            <span class="micro-pill micro-pill-dark">In this gallery</span>
+            <span class="w-2 h-2 rounded-full bg-[#EB7A25]"></span>
+          </div>
+          <div class="grid grid-cols-2 gap-x-4 gap-y-6">
+            <div><p class="stat-number" data-count-badge="num">14+</p><p class="stat-label">Videos</p></div>
+            <div><p class="stat-number">16</p><p class="stat-label">Brands &amp; agencies</p></div>
+            <div><p class="stat-number" data-count-cat="reels">11</p><p class="stat-label">Reels &amp; shorts</p></div>
+            <div><p class="stat-number" data-count-cat="ads">2</p><p class="stat-label">Commercials &amp; ads</p></div>
+          </div>
+          <p class="text-[13px] text-white/60 leading-relaxed border-t border-white/10 pt-4">
+            Edited end to end: <span class="text-white">story, sound, color &amp; motion.</span>
+          </p>
+        </div>
       </div>
+
+    <!-- ========================================================================= -->
+    <!-- TRUSTED BY: brand + agency marquee                                         -->
+    <!-- ========================================================================= -->
+    <section class="bento-card py-5 sm:py-6 flex flex-col md:flex-row md:items-center gap-4 md:gap-6" aria-label="Brands and agencies I've worked with">
+      <p class="px-6 sm:px-7 md:pr-0 shrink-0 text-xs font-semibold uppercase tracking-[0.14em] text-neutral-500 md:w-56 leading-snug">
+        Trusted by brands<br class="hidden md:inline" /> &amp; agencies
+      </p>
+      <div class="brand-marquee flex-1 overflow-hidden">
+        <ul class="brand-marquee-track">
+          <li class="brand-word font-extrabold tracking-tight">Momento</li>
+          <li class="brand-word font-semibold italic">GeekyUnusual</li>
+          <li class="brand-word font-bold uppercase tracking-[0.18em] text-[15px]">Sclinic</li>
+          <li class="brand-word font-light tracking-[0.3em] uppercase text-[15px]">Siran</li>
+          <li class="brand-word font-extrabold lowercase">huwa</li>
+          <li class="brand-word font-bold">Wagdy’s Clinic</li>
+          <li class="brand-word font-black uppercase tracking-tight">Jaz Store</li>
+          <li class="brand-word font-semibold">Tott Agency</li>
+          <li class="brand-word font-extrabold tracking-tight">Bag it</li>
+          <li class="brand-word font-medium uppercase tracking-[0.22em] text-[15px]">O’TAMO</li>
+          <li class="brand-word font-black italic">Pickles</li>
+          <li class="brand-word font-bold uppercase tracking-[0.12em] text-[15px]">BWL Homes</li>
+          <li class="brand-word font-semibold tracking-tight">Eins Brew</li>
+          <li class="brand-word font-bold">MAWZOUN <span class="font-normal text-neutral-400">|</span> <span lang="ar" dir="rtl">موزون</span></li>
+          <li class="brand-word font-light tracking-tight">Glass<span class="font-extrabold">room</span></li>
+          <li class="brand-word font-extrabold uppercase tracking-[0.08em]">Tefo</li>
+        </ul>
+        <ul class="brand-marquee-track" aria-hidden="true">
+          <li class="brand-word font-extrabold tracking-tight">Momento</li>
+          <li class="brand-word font-semibold italic">GeekyUnusual</li>
+          <li class="brand-word font-bold uppercase tracking-[0.18em] text-[15px]">Sclinic</li>
+          <li class="brand-word font-light tracking-[0.3em] uppercase text-[15px]">Siran</li>
+          <li class="brand-word font-extrabold lowercase">huwa</li>
+          <li class="brand-word font-bold">Wagdy’s Clinic</li>
+          <li class="brand-word font-black uppercase tracking-tight">Jaz Store</li>
+          <li class="brand-word font-semibold">Tott Agency</li>
+          <li class="brand-word font-extrabold tracking-tight">Bag it</li>
+          <li class="brand-word font-medium uppercase tracking-[0.22em] text-[15px]">O’TAMO</li>
+          <li class="brand-word font-black italic">Pickles</li>
+          <li class="brand-word font-bold uppercase tracking-[0.12em] text-[15px]">BWL Homes</li>
+          <li class="brand-word font-semibold tracking-tight">Eins Brew</li>
+          <li class="brand-word font-bold">MAWZOUN <span class="font-normal text-neutral-400">|</span> <span lang="ar" dir="rtl">موزون</span></li>
+          <li class="brand-word font-light tracking-tight">Glass<span class="font-extrabold">room</span></li>
+          <li class="brand-word font-extrabold uppercase tracking-[0.08em]">Tefo</li>
+        </ul>
+      </div>
+    </section>
+
 
       <!-- Controls: Category Filter Pills & Search Input -->
       <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pt-2">
 
         <!-- Category Filter Pills (Smooth swipe on mobile, wrap on tablet/desktop) -->
         <div class="scroll-mask-hint flex items-center gap-2 overflow-x-auto pb-1.5 sm:pb-0 sm:flex-wrap no-scrollbar -mx-1 px-1 scroll-smooth w-full md:w-auto" id="category-filters-container">
-          <button type="button" class="filter-pill step-tab shrink-0 whitespace-nowrap min-h-[36px] inline-flex items-center active" data-category="All">All Projects</button>
-          <button type="button" class="filter-pill step-tab shrink-0 whitespace-nowrap min-h-[36px] inline-flex items-center" data-category="Reels &amp; Shorts (9:16)">Reels &amp; Shorts (9:16)</button>
-          <button type="button" class="filter-pill step-tab shrink-0 whitespace-nowrap min-h-[36px] inline-flex items-center" data-category="Commercials &amp; Ads">Commercials &amp; Ads</button>
-          <button type="button" class="filter-pill step-tab shrink-0 whitespace-nowrap min-h-[36px] inline-flex items-center" data-category="Podcasts &amp; Long-form">Podcasts</button>
-          <button type="button" class="filter-pill step-tab shrink-0 whitespace-nowrap min-h-[36px] inline-flex items-center" data-category="Motion Graphics">Motion Graphics</button>
+          <button type="button" class="filter-pill step-tab shrink-0 whitespace-nowrap min-h-[44px] inline-flex items-center active" data-category="All" aria-pressed="true">All Projects</button>
+          <button type="button" class="filter-pill step-tab shrink-0 whitespace-nowrap min-h-[44px] inline-flex items-center" data-category="Reels &amp; Shorts (9:16)" aria-pressed="false">Reels &amp; Shorts (9:16)</button>
+          <button type="button" class="filter-pill step-tab shrink-0 whitespace-nowrap min-h-[44px] inline-flex items-center" data-category="Commercials &amp; Ads" aria-pressed="false">Commercials &amp; Ads</button>
+          <button type="button" class="filter-pill step-tab shrink-0 whitespace-nowrap min-h-[44px] inline-flex items-center" data-category="Podcasts &amp; Long-form" aria-pressed="false">Podcasts</button>
+          <button type="button" class="filter-pill step-tab shrink-0 whitespace-nowrap min-h-[44px] inline-flex items-center" data-category="Motion Graphics" aria-pressed="false">Motion Graphics</button>
+          <button type="button" class="filter-pill step-tab shrink-0 whitespace-nowrap min-h-[44px] inline-flex items-center" data-category="AI" aria-pressed="false">AI</button>
+          <button type="button" class="filter-pill step-tab shrink-0 whitespace-nowrap min-h-[44px] inline-flex items-center" data-category="Documentary" aria-pressed="false">Documentary</button>
         </div>
 
         <!-- Search Input -->
         <div class="relative w-full md:w-64">
-          <input type="text" id="gallery-search-input" placeholder="Search by title, client..."
-            class="w-full text-xs font-medium pl-9 pr-4 py-2.5 rounded-full bg-white border border-black/5 focus:border-black/30 focus:outline-none transition-all shadow-xs" />
-          <svg class="w-4 h-4 text-neutral-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none"
+          <input type="search" id="gallery-search-input" aria-label="Search videos by title or client" placeholder="Search by title, client..."
+            class="w-full text-xs font-medium pl-9 pr-4 py-2.5 min-h-[44px] rounded-full bg-white border border-black/5 focus:border-black/30 focus:outline-none transition-all shadow-xs" />
+          <svg class="w-4 h-4 text-neutral-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none"
             stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
               d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
@@ -170,9 +261,12 @@
 
       </div>
 
+      <!-- Sub category pills (filled by app.js when the chosen category has sub categories) -->
+      <div id="subcategory-filters" class="hidden flex flex-wrap items-center gap-2" aria-label="Filter by type"></div>
+
       <!-- Counter feedback -->
-      <div class="flex items-center justify-between text-xs text-neutral-400 border-t border-black/5 pt-3">
-        <span id="gallery-count">Loading videos...</span>
+      <div class="flex items-center justify-between text-xs text-neutral-500 border-t border-black/5 pt-3">
+        <span id="gallery-count" aria-live="polite" aria-atomic="true">Loading videos...</span>
         <span class="flex items-center gap-1.5">
           <span class="w-2 h-2 rounded-full bg-[#10B981]"></span>
           All links live &amp; playable
@@ -184,7 +278,7 @@
     <section>
       <div id="gallery-videos-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
         <!-- Rendered dynamically by app.js -->
-        <div class="bento-card p-12 col-span-full text-center text-neutral-400 text-sm">
+        <div class="bento-card p-12 col-span-full text-center text-neutral-500 text-sm">
           Loading video portfolio...
         </div>
       </div>
@@ -193,7 +287,7 @@
     <!-- ========================================================================= -->
     <!-- CONTACT BENTO CARD (Native Bento Architecture) -->
     <!-- ========================================================================= -->
-    <section id="contact" class="scroll-mt-10">
+    <section id="contact" class="scroll-mt-10 !mt-16">
       <div class="bento-card p-6 sm:p-8 md:p-10">
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center">
 
@@ -205,15 +299,13 @@
             </span>
 
             <h2 class="contact-card-headline font-bold tracking-tight text-[#111111] leading-[1.2]">
-              Ready to bring your next story to life? <br class="hidden sm:inline" />
-              <span class="text-[#8E8E93] font-normal">Let’s </span>
-              <span class="text-[#EB7A25] font-bold">collaborate</span>
-              <span class="text-[#8E8E93] font-normal whitespace-nowrap"> on your next edit.</span>
+              Liked what you saw? <span class="text-[#EB7A25]">Your brand is next.</span> <br class="hidden sm:inline" />
+              <span class="text-[#6B6B70] font-normal">Let’s talk about your next video.</span>
             </h2>
 
-            <p class="text-xs sm:text-sm text-[#8E8E93] max-w-md leading-relaxed">
-              Reach out directly via WhatsApp, Instagram DM, or Email for fast project inquiries, commercial rates, and
-              bookings.
+            <p class="text-xs sm:text-sm text-[#6B6B70] max-w-md leading-relaxed">
+              Tell me what you’re making and where it’ll be posted. WhatsApp is the fastest way to reach me —
+              rates, timelines and bookings, all in one chat.
             </p>
 
             <div class="pt-2 flex items-center gap-2.5 text-xs text-neutral-500 font-medium">
@@ -241,8 +333,8 @@
                   </svg>
                 </div>
                 <div class="contact-pill-text min-w-0">
-                  <h4 class="text-sm font-bold text-white group-hover:text-white transition-colors">WhatsApp</h4>
-                  <p class="text-xs text-neutral-400 whitespace-nowrap">Direct message or voice brief</p>
+                  <h3 class="text-sm font-bold text-white group-hover:text-white transition-colors">WhatsApp</h3>
+                  <p class="text-xs text-neutral-500 whitespace-nowrap">Direct message or voice brief</p>
                 </div>
               </div>
               <span
@@ -263,7 +355,7 @@
                   </svg>
                 </div>
                 <div class="contact-pill-text min-w-0">
-                  <h4 class="text-sm font-bold text-[#111111]">Instagram</h4>
+                  <h3 class="text-sm font-bold text-[#111111]">Instagram</h3>
                   <p class="text-xs text-neutral-500 whitespace-nowrap">Behind the scenes &amp; edits</p>
                 </div>
               </div>
@@ -274,7 +366,7 @@
             </a>
 
             <!-- Email Pill with 1-Click Copy & Mailto -->
-            <div id="email-contact-pill"
+            <div id="email-contact-pill" role="button" tabindex="0" aria-label="Copy email address uncommonmino@gmail.com"
               class="contact-pill-card p-4 rounded-2xl bg-[#F7F7F5] hover:bg-[#F0F0EE] text-[#111111] border border-black/5 hover:border-black/10 flex items-center justify-between transition-all duration-200 group cursor-pointer">
               <div class="contact-pill-info flex items-center gap-3.5 min-w-0">
                 <div
@@ -286,20 +378,20 @@
                   </svg>
                 </div>
                 <div class="contact-pill-text min-w-0">
-                  <h4 class="text-sm font-bold text-[#111111]">Email Me</h4>
+                  <h3 class="text-sm font-bold text-[#111111]">Email Me</h3>
                   <p id="email-pill-subtext" class="text-xs text-neutral-500 font-mono whitespace-nowrap">
                     uncommonmino@gmail.com</p>
                 </div>
               </div>
-              <button type="button" id="copy-email-action-btn"
-                class="contact-action-badge text-xs font-semibold text-neutral-700 bg-white border border-black/5 group-hover:border-black/15 px-3 py-1.5 rounded-full shadow-xs transition-all inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 flex-shrink-0 ml-3">
+              <span id="copy-email-action-btn"
+                class="contact-action-badge text-xs font-semibold text-neutral-700 bg-white border border-black/5 group-hover:border-black/15 px-3 py-2 min-h-[44px] rounded-full shadow-xs transition-all inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 flex-shrink-0 ml-3">
                 <svg id="copy-email-icon" class="w-3.5 h-3.5 text-neutral-500 flex-shrink-0" fill="none"
                   stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                     d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
                 </svg>
-                <span id="copy-email-label">Copy &amp; Mail</span>
-              </button>
+                <span id="copy-email-label">Copy email</span>
+              </span>
             </div>
 
           </div>
@@ -313,7 +405,7 @@
   <!-- ========================================================================= -->
   <!-- THEATER MODAL -->
   <!-- ========================================================================= -->
-  <div id="theater-modal"
+  <div id="theater-modal" role="dialog" aria-modal="true" aria-labelledby="modal-video-title" aria-hidden="true" tabindex="-1"
     class="fixed inset-0 z-50 hidden modal-backdrop items-center justify-center p-4 sm:p-6 transition-all">
     <div
       class="theater-modal-card relative w-full max-w-4xl max-h-[92dvh] overflow-y-auto bg-[#111111] rounded-3xl p-4 sm:p-6 shadow-2xl border border-white/10 text-white flex flex-col gap-3 sm:gap-4 no-scrollbar">
@@ -327,7 +419,7 @@
         </div>
         <div class="flex items-center gap-2 shrink-0">
           <button id="modal-share-btn"
-            class="px-2.5 py-1.5 rounded-full bg-white/10 hover:bg-white/20 active:scale-95 flex items-center gap-1.5 text-xs text-neutral-200 hover:text-white transition-all cursor-pointer"
+            class="px-2.5 py-2 min-h-[44px] rounded-full bg-white/10 hover:bg-white/20 active:scale-95 flex items-center gap-1.5 text-xs text-neutral-200 hover:text-white transition-all cursor-pointer"
             title="Copy Direct Video Link" aria-label="Copy direct video link">
             <svg class="w-3.5 h-3.5 text-orange-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -336,7 +428,7 @@
             <span class="modal-share-label hidden sm:inline font-medium">Copy Link</span>
           </button>
           <button id="modal-close-btn"
-            class="w-9 h-9 min-h-[36px] min-w-[36px] shrink-0 rounded-full bg-white/10 hover:bg-white/20 active:scale-95 flex items-center justify-center text-white text-lg transition-colors cursor-pointer"
+            class="w-11 h-11 min-h-[44px] min-w-[44px] shrink-0 rounded-full bg-white/10 hover:bg-white/20 active:scale-95 flex items-center justify-center text-white text-lg transition-colors cursor-pointer"
             aria-label="Close video player">
             &times;
           </button>
@@ -380,22 +472,22 @@
   <!-- FOOTER -->
   <!-- ========================================================================= -->
   <footer
-    class="w-full max-w-6xl mx-auto px-6 py-10 mt-16 border-t border-black/5 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-neutral-400">
+    class="w-full max-w-6xl mx-auto px-4 sm:px-6 py-10 mt-16 border-t border-black/5 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-neutral-500">
     <div class="flex items-center gap-2">
       <span class="font-semibold text-neutral-800">Mina Magdy</span>
       <span>&copy; 2026 • Video Editor &amp; Content Producer</span>
     </div>
 
-    <div class="flex items-center gap-5">
-      <a href="index.html" class="hover:text-black transition-colors">Home</a>
-      <a href="videos.html" class="hover:text-black transition-colors font-semibold text-neutral-800">Full Portfolio</a>
-      <a href="mailto:uncommonmino@gmail.com" class="hover:text-black transition-colors">uncommonmino@gmail.com</a>
-      <a href="#contact" class="hover:text-black transition-colors">Contact</a>
+    <div class="flex flex-wrap items-center justify-center gap-x-5">
+      <a href="index.html" class="tap-hit inline-flex items-center hover:text-black transition-colors">Home</a>
+      <a href="videos.html" class="tap-hit inline-flex items-center hover:text-black transition-colors font-semibold text-neutral-800">Video Gallery</a>
+      <a href="mailto:uncommonmino@gmail.com" class="tap-hit inline-flex items-center hover:text-black transition-colors">uncommonmino@gmail.com</a>
+      <a href="#contact" class="tap-hit inline-flex items-center hover:text-black transition-colors">Contact</a>
     </div>
   </footer>
 
   <!-- Scripts -->
-  <script type="module" src="js/app.js?v=2.9.0"></script>
+  <script type="module" src="js/app.js?v=3.2.2"></script>
 </body>
 
 </html>

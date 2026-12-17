@@ -13,6 +13,8 @@ service cloud.firestore {
       return data.title is string && data.title.size() > 0 && data.title.size() <= 250 &&
              data.videoUrl is string && data.videoUrl.size() > 0 && data.videoUrl.size() <= 1000 &&
              data.category is string && data.category.size() <= 100 &&
+             (!('categories' in data) || (data.categories is list && data.categories.size() <= 10)) &&
+             (!('subCategory' in data) || (data.subCategory is string && data.subCategory.size() <= 60)) &&
              (data.aspectRatio == "16:9" || data.aspectRatio == "9:16") &&
              data.isFeatured is bool &&
              (!('clientName' in data) || (data.clientName is string && data.clientName.size() <= 150)) &&
