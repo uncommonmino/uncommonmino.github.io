@@ -12,16 +12,16 @@ import {
   orderBy, 
   isConfigured, 
   DEFAULT_SAMPLE_VIDEOS 
-} from "./firebase-config.js?v=2.8.0";
+} from "./firebase-config.js?v=3.5.0";
 
-import { parseVideoUrl, createTheaterEmbed } from "./videoParser.js?v=2.8.0";
+import { parseVideoUrl, createTheaterEmbed } from "./videoParser.js?v=3.5.0";
 import {
   getVideoCategories,
   videoHasCategory,
   getSubCategory,
   cardCategoryLabel,
   fullCategoryLabel
-} from "./categories.js?v=3.2.0";
+} from "./categories.js?v=3.5.0";
 
 // State
 let allVideos = [];
@@ -48,7 +48,7 @@ const theaterPlaylistContainer = document.getElementById("theater-playlist-conta
 // DYNAMIC VIDEO COUNTS SYNCHRONIZATION
 // ============================================================================
 export function updateDynamicCounts(totalVideos) {
-  const count = typeof totalVideos === "number" && totalVideos > 0 ? totalVideos : 14;
+  const count = typeof totalVideos === "number" && totalVideos > 0 ? totalVideos : 24;
   const cutsStr = `${count}+ Cuts`;
   const exploreStr = `Explore ${count}+ Cuts`;
   const videosStr = `• ${count} Videos`;
@@ -66,6 +66,15 @@ export function updateDynamicCounts(totalVideos) {
     el.textContent = `${count}+`;
   });
 }
+
+// Paint the last known count immediately so badges never flash a stale number
+// while Firestore is still loading.
+try {
+  const cachedVideos = JSON.parse(localStorage.getItem("mina_portfolio_videos_cache") || "[]");
+  if (Array.isArray(cachedVideos) && cachedVideos.length) {
+    updateDynamicCounts(cachedVideos.filter(v => v.isVisible !== false).length);
+  }
+} catch (e) {}
 
 // Per-category counts for the stats + services tiles (data-count-cat="reels|ads|podcasts")
 const CATEGORY_MATCHERS = {
@@ -1388,94 +1397,7 @@ window.appCloseTheater = closeTheater;
 window.closeModal = closeTheater;
 window.closeTheater = closeTheater;
 
-// ============================================================================
-// 8. "HOW I WORK" INTERACTIVE STEPPER (EXACT BENTO REPLICA WITH PROGRESS TRACK)
-// ============================================================================
-const WORK_STEPS = {
-  1: {
-    title: "01 Discovery & Creative Brief",
-    text: "In the first stage, we dive deep into your raw footage, target audience psychology, pacing benchmarks, and target platforms to build a bulletproof narrative structure.",
-    progress: "20%",
-    tags: ["Hook Strategy", "Audience Psychology", "Pacing Benchmarks"]
-  },
-  2: {
-    title: "02 Assembly & Story Structure",
-    text: "We construct the narrative backbone: selecting prime takes, crafting the rough cut timeline, eliminating filler, and locking the emotional rhythm and pacing before adding motion or audio effects.",
-    progress: "40%",
-    tags: ["A-Roll Selects", "Narrative Pacing", "Rough Cut Timeline"]
-  },
-  3: {
-    title: "03 Dynamic Sound Design & Foley",
-    text: "Video is 50% sound. We build high-impact audio layers featuring crisp dialogue leveling, bespoke sound effects (whooshes, risers, textures), and precision musical beat synchronization.",
-    progress: "60%",
-    tags: ["Dialogue Leveling", "Bespoke Foley & SFX", "Beat Synchronization"]
-  },
-  4: {
-    title: "04 Color Grading & Motion Design",
-    text: "Elevating visual production value: custom color grading, contrast balancing, animated kinetic typography, modern lower thirds, and seamless motion graphics inside After Effects.",
-    progress: "80%",
-    tags: ["Cinematic Color LUTs", "Kinetic Typography", "After Effects VFX"]
-  },
-  5: {
-    title: "05 Polish, Revisions & Multi-Format Delivery",
-    text: "Frame-accurate revisions, client review cycles via Frame.io, and optimized exports for 16:9 YouTube 4K master files, 9:16 high-retention social reels, and full master project archives.",
-    progress: "100%",
-    tags: ["Frame.io Review", "4K YouTube 16:9", "High-Retention 9:16"]
-  }
-};
-
-export function initHowIWorkStepper() {
-  const stepTabs = document.querySelectorAll("#how-i-work .step-tab");
-  const stepTitle = document.getElementById("step-display-title");
-  const stepText = document.getElementById("step-display-text");
-  const progressBar = document.getElementById("step-progress-bar");
-  const progressText = document.getElementById("step-progress-percentage");
-  const tagsContainer = document.getElementById("step-deliverables-container");
-
-  if (!stepTabs.length || !stepTitle || !stepText) return;
-
-  stepTabs.forEach(tab => {
-    tab.addEventListener("click", () => {
-      const stepNumber = tab.getAttribute("data-step");
-      const stepData = WORK_STEPS[stepNumber];
-
-      if (!stepData) return;
-
-      stepTabs.forEach(t => t.classList.remove("active"));
-      tab.classList.add("active");
-
-      // Smooth fade transition
-      stepTitle.style.opacity = "0";
-      stepText.style.opacity = "0";
-      if (tagsContainer) tagsContainer.style.opacity = "0";
-
-      if (progressBar) {
-        progressBar.style.width = stepData.progress;
-      }
-      if (progressText) {
-        progressText.textContent = `${stepData.progress} Completed`;
-      }
-
-      setTimeout(() => {
-        stepTitle.textContent = stepData.title;
-        stepText.textContent = stepData.text;
-
-        if (tagsContainer && stepData.tags) {
-          tagsContainer.innerHTML = stepData.tags.map(tag => `
-            <span class="deliverable-tag px-2.5 py-1 rounded-lg bg-neutral-100 text-neutral-600 text-xs font-medium border border-neutral-200/60 inline-flex items-center gap-1.5 transition-all">
-              <span class="w-1.5 h-1.5 rounded-full bg-[#EB7A25]"></span>
-              ${tag}
-            </span>
-          `).join("");
-        }
-
-        stepTitle.style.opacity = "1";
-        stepText.style.opacity = "1";
-        if (tagsContainer) tagsContainer.style.opacity = "1";
-      }, 150);
-    });
-  });
-}
+// 8. "HOW I WORK" timeline now lives in js/fx.js (scroll-driven playhead).
 
 // ============================================================================
 // 9. FLOATING BENTO MENU POPOVER & SHORTCUTS
@@ -1789,7 +1711,6 @@ async function bootstrapApp() {
   });
 
   initFloatingMenu();
-  initHowIWorkStepper();
   initContactPills();
   initHeroTitleRotator();
   initCairoClock();

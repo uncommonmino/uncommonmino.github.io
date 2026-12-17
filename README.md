@@ -11,7 +11,7 @@ A minimalist, Apple-inspired **Bento Grid** portfolio built for **GitHub Pages (
   - Bento Surface: Pure white (`#FFFFFF`)
   - Typography: Primary charcoal (`#111111`), secondary muted gray (`#8E8E93`), and signature warm orange accent (`#EB7A25`).
 - **Interactive Stepper:** Dynamic "How I Work" card featuring interactive step pills (`Step 01` to `Step 05`) that swap descriptions in real time.
-- **Client Campaign Series Cards:** Automatically groups videos sharing the same client name (e.g. `Wagdys's`, `Siran`, `Sclinic`, `Jazz Store`, `Huwa`) into a single Bento card with `01`, `02`, `03` episode pill switchers and a built-in Theater Modal playlist strip.
+- **Client Campaign Series Cards:** Automatically groups videos sharing the same client name (e.g. `Wagdys's`, `Siran`, `Sclinic`, `Jaz Store`, `Huwa`) into a single Bento card with `01`, `02`, `03` episode pill switchers and a built-in Theater Modal playlist strip.
 - **Aspect Ratio Versatility:** Seamlessly handles standard `16:9` landscape (commercials, podcasts) and `9:16` vertical reels (TikTok, YouTube Shorts).
 
 ---

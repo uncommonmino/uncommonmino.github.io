@@ -49,8 +49,8 @@
     "jobTitle": "Video Editor & Creative Problem Solver",
     "url": "https://uncommonmino.github.io/",
     "sameAs": [
-      "https://www.instagram.com/minamagdy/",
-      "https://wa.me/201201506041"
+      "https://www.instagram.com/uncommonmino/",
+      "https://wa.me/201007268003"
     ],
     "knowsAbout": [
       "Video Editing",
@@ -84,7 +84,18 @@
   </script>
 
   <!-- Custom Styles -->
-  <link rel="stylesheet" href="css/style.css?v=3.2.1" />
+  <link rel="stylesheet" href="css/style.css?v=3.5.0" />
+  <!-- Apply saved / system theme before first paint (no light flash) -->
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem("mina_theme");
+        if (t === "dark" || (!t && window.matchMedia("(prefers-color-scheme: dark)").matches)) {
+          document.documentElement.classList.add("dark");
+        }
+      } catch (e) {}
+    })();
+  </script>
 </head>
 
 <body
@@ -121,10 +132,17 @@
         </svg>
       </a>
 
-      <a href="#contact" data-scroll-contact
+      <a href="#contact" data-scroll-contact data-magnetic
         class="hidden md:inline-flex items-center gap-1.5 text-xs font-semibold px-5 py-2 min-h-[44px] rounded-full bg-[#111111] hover:bg-black text-white shadow-xs transition-all active:scale-95">
         Hire me
       </a>
+
+      <!-- Light / dark theme toggle -->
+      <button type="button" data-theme-toggle aria-label="Switch to dark mode" aria-pressed="false"
+        class="theme-toggle w-11 h-11 rounded-full bg-white border border-black/5 flex items-center justify-center shadow-xs hover:shadow-md hover:border-black/20 transition-all cursor-pointer">
+        <svg class="theme-icon-moon w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+        <svg class="theme-icon-sun w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+      </button>
 
       <!-- Minimal circular menu button -->
       <button id="mobile-menu-btn" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="nav-floating-popover"
@@ -173,6 +191,11 @@
 
       <!-- TILE A: Intro / Value proposition -->
       <div class="hero-intro-tile bento-card lg:col-span-8 lg:row-span-2 p-6 sm:p-9 md:p-10 flex flex-col justify-between gap-8">
+        <!-- Cinema letterbox: two bars that slide away on load -->
+        <div class="letterbox" aria-hidden="true">
+          <span class="letterbox-bar letterbox-top"><span class="letterbox-slate">SCENE 01 · TAKE 1</span></span>
+          <span class="letterbox-bar letterbox-bottom"><span class="letterbox-slate">2.39 : 1</span></span>
+        </div>
         <div class="flex flex-wrap items-center justify-between gap-3">
           <span class="hero-reveal-segment" style="--stagger: 0;">
             <span
@@ -202,7 +225,8 @@
             </span> <br class="inline" />
             <span class="hero-reveal-segment hero-rotator-line align-baseline" style="--stagger: 6;">
               <span id="hero-title-rotator" class="hero-rotator-container inline-grid align-baseline text-[#EB7A25] font-bold" aria-live="off">
-                <span class="hero-rotator-item active" style="grid-area: 1 / 1;" aria-hidden="false">Creative Problem Solver.</span>
+                <span class="hero-rotator-item active" style="grid-area: 1 / 1;" aria-hidden="false">AI Filmmaker.</span>
+                <span class="hero-rotator-item" style="grid-area: 1 / 1;" aria-hidden="true">Creative Problem Solver.</span>
                 <span class="hero-rotator-item" style="grid-area: 1 / 1;" aria-hidden="true">Content Creator.</span>
                 <span class="hero-rotator-item" style="grid-area: 1 / 1;" aria-hidden="true">Workflow Innovator.</span>
               </span>
@@ -217,7 +241,7 @@
 
         <div class="hero-reveal-segment flex flex-col gap-5 w-full" style="--stagger: 8; display: flex;">
           <div class="flex flex-wrap items-center gap-3 sm:gap-4">
-            <a href="#contact" id="hero-book-call-btn"
+            <a href="#contact" id="hero-book-call-btn" data-magnetic
               class="inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-full bg-[#111111] hover:bg-black text-white text-sm font-semibold shadow-xs hover:shadow-md transition-all active:scale-95 duration-200">
               Start a project
               <span aria-hidden="true">→</span>
@@ -226,7 +250,7 @@
             <a href="videos.html" id="hero-gallery-btn"
               class="hero-gallery-btn group inline-flex items-center gap-2.5 px-6 py-3.5 rounded-full bg-white text-[#111111] text-sm font-semibold border border-black/10 shadow-xs hover:border-[#EB7A25] hover:text-[#EB7A25] hover:-translate-y-0.5 active:scale-95 transition-all duration-200">
               <span>Watch my work</span>
-              <span class="inline-flex items-center px-2 py-0.5 rounded-full bg-[#EB7A25]/10 text-[#B4521A] text-xs font-bold tracking-tight" data-count-badge="cuts">14+ Cuts</span>
+              <span class="inline-flex items-center px-2 py-0.5 rounded-full bg-[#EB7A25]/10 text-[#B4521A] text-xs font-bold tracking-tight" data-count-badge="cuts">24+ Cuts</span>
             </a>
           </div>
 
@@ -254,19 +278,19 @@
 
         <div class="grid grid-cols-2 gap-x-4 gap-y-6">
           <div>
-            <p class="stat-number">200+</p>
+            <p class="stat-number"><span data-countup="200">200</span>+</p>
             <p class="stat-label">Videos delivered</p>
           </div>
           <div>
-            <p class="stat-number">16</p>
+            <p class="stat-number"><span data-countup="16">16</span></p>
             <p class="stat-label">Brands &amp; agencies</p>
           </div>
           <div>
-            <p class="stat-number">2</p>
+            <p class="stat-number"><span data-countup="2">2</span></p>
             <p class="stat-label">Agencies I edit for right now</p>
           </div>
           <div>
-            <p class="stat-number">3<span class="text-[#EB7A25]">×</span></p>
+            <p class="stat-number"><span data-countup="3">3</span><span class="text-[#EB7A25]">×</span></p>
             <p class="stat-label">Formats: 9:16 · 16:9 · 1:1</p>
           </div>
         </div>
@@ -278,7 +302,7 @@
 
       <!-- TILE C: Showreel -->
       <div class="bento-reveal bento-card bento-card-hover p-3 flex flex-col group cursor-pointer lg:col-span-4"
-        role="link" tabindex="0" aria-label="Open video gallery"
+        role="link" tabindex="0" aria-label="Open video gallery" data-cursor="play"
         onclick="window.location.href='videos.html'">
         <div class="relative flex-1 min-h-[200px] rounded-[20px] overflow-hidden bg-neutral-900 shadow-inner">
           <img src="assets/showreel-poster.svg"
@@ -292,7 +316,7 @@
               <svg class="w-5 h-5 ml-0.5 fill-current" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg>
             </div>
           </div>
-          <span class="absolute top-3 right-3 text-[11px] font-semibold text-white bg-black/50 backdrop-blur px-2.5 py-1 rounded-full pointer-events-none" data-count-badge="cuts-explore">Explore 14+ Cuts</span>
+          <span class="absolute top-3 right-3 text-[11px] font-semibold text-white bg-black/50 backdrop-blur px-2.5 py-1 rounded-full pointer-events-none" data-count-badge="cuts-explore">Explore 24+ Cuts</span>
           <div class="absolute bottom-4 left-4 right-4 pointer-events-none">
             <p class="text-sm font-bold text-white leading-snug">Watch the highlight reel <span class="text-[#F59A55]">→</span></p>
           </div>
@@ -512,37 +536,28 @@
         </div>
       </div>
 
-      <!-- CARD 5: "How I Work" (Span 2 Columns, exact interactive stepper) -->
-      <div id="how-i-work" class="bento-reveal bento-card bento-card-hover p-6 sm:p-7 md:col-span-2 flex flex-col justify-between">
-        <div>
-          <span class="micro-pill mb-3">How I work</span>
+      <!-- CARD 5: "How I Work" — Premiere-style timeline; the playhead follows scroll -->
+      <div id="how-i-work" class="bento-reveal bento-card p-6 sm:p-7 md:col-span-2 flex flex-col gap-5 scroll-mt-10">
+        <div class="flex items-center justify-between gap-3">
+          <span class="micro-pill">How I work</span>
+          <span class="tl-timecode" aria-hidden="true">
+            <span class="tl-rec-dot"></span>
+            <span id="tl-timecode">00:00:00:00</span>
+          </span>
+        </div>
 
-          <div class="mt-2 min-h-[90px]">
-            <h3 id="step-display-title"
-              class="font-bold text-[#111111] transition-opacity duration-200"
-              style="font-size: clamp(1.35rem, 2vw, 1.65rem);">
-              01 Discovery &amp; Creative Brief
-            </h3>
-            <p id="step-display-text"
-              class="text-neutral-500 mt-2 leading-relaxed transition-opacity duration-200"
-              style="font-size: 0.98rem; line-height: 1.65; max-width: 92%;">
-              In the first stage, we dive deep into your raw footage, target audience psychology, pacing benchmarks, and target platforms to build a bulletproof narrative structure.
-            </p>
-          </div>
-
-          <!-- Sleek Horizontal Step Progress Track -->
-          <div class="mt-5 mb-4">
-            <div class="flex items-center justify-between text-[11px] font-medium text-neutral-500 mb-1.5">
-              <span>Workflow Stage</span>
-              <span id="step-progress-percentage" class="text-[#EB7A25] font-semibold">20% Completed</span>
-            </div>
-            <div class="w-full h-1 bg-[#EBE9E2] rounded-full overflow-hidden">
-              <div id="step-progress-bar" class="h-full bg-[#EB7A25] rounded-full transition-all duration-400 ease-out" style="width: 20%;"></div>
-            </div>
-          </div>
-
-          <!-- Subtle Deliverable Tags/Pills Per Step -->
-          <div id="step-deliverables-container" class="flex flex-wrap items-center gap-2 mb-2 transition-opacity duration-200">
+        <div class="min-h-[150px] sm:min-h-[132px]" aria-live="polite">
+          <h3 id="step-display-title"
+            class="font-bold text-[#111111] transition-opacity duration-200"
+            style="font-size: clamp(1.35rem, 2vw, 1.65rem);">
+            01 Discovery &amp; Creative Brief
+          </h3>
+          <p id="step-display-text"
+            class="text-neutral-500 mt-2 leading-relaxed transition-opacity duration-200"
+            style="font-size: 0.98rem; line-height: 1.65; max-width: 92%;">
+            In the first stage, we dive deep into your raw footage, target audience psychology, pacing benchmarks, and target platforms to build a bulletproof narrative structure.
+          </p>
+          <div id="step-deliverables-container" class="flex flex-wrap items-center gap-2 mt-3 transition-opacity duration-200">
             <span class="deliverable-tag px-2.5 py-1 rounded-lg bg-neutral-100 text-neutral-600 text-xs font-medium border border-neutral-200/60 inline-flex items-center gap-1.5">
               <span class="w-1.5 h-1.5 rounded-full bg-[#EB7A25]"></span>
               Hook Strategy
@@ -558,13 +573,56 @@
           </div>
         </div>
 
-        <!-- Interactive Step Pills (Exact replica of Step 01 - Step 05) -->
-        <div class="pt-5 border-t border-neutral-100 flex flex-wrap gap-2 mt-4">
-          <button type="button" class="step-tab active" data-step="1">Step 01</button>
-          <button type="button" class="step-tab" data-step="2">Step 02</button>
-          <button type="button" class="step-tab" data-step="3">Step 03</button>
-          <button type="button" class="step-tab" data-step="4">Step 04</button>
-          <button type="button" class="step-tab" data-step="5">Step 05</button>
+        <!-- The sequence panel -->
+        <div class="tl-panel" id="work-timeline" data-step="1">
+          <div class="tl-panel-bar" aria-hidden="true">
+            <span>Sequence 01 · Your_Project</span>
+            <span class="tl-panel-meta">25 fps · 4K</span>
+          </div>
+
+          <div class="tl-area">
+            <!-- Sequence markers = step buttons -->
+            <div class="tl-markers" role="group" aria-label="Workflow steps">
+              <button type="button" class="tl-marker step-tab active" data-step="1" aria-pressed="true"><span class="tl-marker-num">01</span><span class="tl-marker-name">Brief</span></button>
+              <button type="button" class="tl-marker step-tab" data-step="2" aria-pressed="false"><span class="tl-marker-num">02</span><span class="tl-marker-name">Story</span></button>
+              <button type="button" class="tl-marker step-tab" data-step="3" aria-pressed="false"><span class="tl-marker-num">03</span><span class="tl-marker-name">Sound</span></button>
+              <button type="button" class="tl-marker step-tab" data-step="4" aria-pressed="false"><span class="tl-marker-num">04</span><span class="tl-marker-name">Color</span></button>
+              <button type="button" class="tl-marker step-tab" data-step="5" aria-pressed="false"><span class="tl-marker-num">05</span><span class="tl-marker-name">Deliver</span></button>
+            </div>
+
+            <div class="tl-ruler" aria-hidden="true">
+              <span>00:00</span><span>00:06</span><span>00:12</span><span>00:18</span><span>00:24</span><span>00:30</span>
+            </div>
+
+            <div class="tl-tracks" aria-hidden="true">
+              <div class="tl-track">
+                <span class="tl-label">V2</span>
+                <span class="tl-clip tl-clip-title" data-step="2" style="left:24%;width:12%">Hook_Title</span>
+                <span class="tl-clip tl-clip-title" data-step="4" style="left:61%;width:17%">Kinetic_Type</span>
+                <span class="tl-clip tl-clip-title" data-step="5" style="left:81%;width:12%">Lower_3rd</span>
+              </div>
+              <div class="tl-track">
+                <span class="tl-label">V1</span>
+                <span class="tl-clip tl-clip-video" data-step="1" style="left:0.5%;width:18.5%">Moodboard</span>
+                <span class="tl-clip tl-clip-video" data-step="2" style="left:20.5%;width:18.5%">A-Roll_Selects</span>
+                <span class="tl-clip tl-clip-video" data-step="3" style="left:40.5%;width:18.5%">B-Roll</span>
+                <span class="tl-clip tl-clip-video tl-clip-graded" data-step="4" style="left:60.5%;width:18.5%">Grade_v2</span>
+                <span class="tl-clip tl-clip-video tl-clip-final" data-step="5" style="left:80.5%;width:19%">Final_Master</span>
+              </div>
+              <div class="tl-track tl-track-audio">
+                <span class="tl-label">A1</span>
+                <span class="tl-clip tl-clip-audio" data-step="2" style="left:20.5%;width:38.5%">Dialogue</span>
+                <span class="tl-clip tl-clip-audio" data-step="4" style="left:60.5%;width:39%">Dialogue_Mix</span>
+              </div>
+              <div class="tl-track tl-track-audio">
+                <span class="tl-label">A2</span>
+                <span class="tl-clip tl-clip-sfx" data-step="3" style="left:40.5%;width:8%">Whoosh</span>
+                <span class="tl-clip tl-clip-music" data-step="3" style="left:49.5%;width:50%">Music_Bed</span>
+              </div>
+            </div>
+
+            <div class="tl-playhead" id="tl-playhead" aria-hidden="true"><span class="tl-playhead-head"></span></div>
+          </div>
         </div>
       </div>
 
@@ -670,7 +728,7 @@
           </p>
         </div>
         <div class="flex flex-wrap items-center gap-3">
-          <a href="https://wa.me/201007268003" target="_blank" rel="noopener noreferrer"
+          <a href="https://wa.me/201007268003" target="_blank" rel="noopener noreferrer" data-magnetic
             class="inline-flex items-center gap-2 px-6 py-3.5 rounded-full bg-[#111111] hover:bg-black text-white text-sm font-semibold shadow-md hover:-translate-y-0.5 active:scale-95 transition-all">
             Message me on WhatsApp <span aria-hidden="true">↗</span>
           </a>
@@ -706,7 +764,7 @@
             class="group inline-flex items-center gap-2 px-3.5 sm:px-4 py-2 min-h-[44px] rounded-full bg-white text-[#111111] text-xs font-semibold border border-black/10 shadow-xs hover:border-[#EB7A25] hover:text-[#EB7A25] hover:-translate-y-0.5 active:scale-95 transition-all duration-200">
             <span class="w-2 h-2 rounded-full bg-[#EB7A25] badge-ping flex-shrink-0"></span>
             <span>Video Gallery</span>
-            <span class="text-neutral-500 group-hover:text-[#EB7A25] font-normal" data-count-badge="videos">• 14 Videos</span>
+            <span class="text-neutral-500 group-hover:text-[#EB7A25] font-normal" data-count-badge="videos">• 24 Videos</span>
             <span class="w-5 h-5 rounded-full bg-neutral-100 group-hover:bg-[#EB7A25] group-hover:text-white flex items-center justify-center text-[11px] transition-colors">
               &rarr;
             </span>
@@ -829,7 +887,7 @@
               </div>
               <span
                 class="contact-action-badge text-xs font-semibold text-neutral-600 bg-black/5 group-hover:bg-[#111111] group-hover:text-white px-3 py-1.5 rounded-full transition-colors inline-flex items-center gap-1 whitespace-nowrap shrink-0 flex-shrink-0 ml-3">
-                @minamagdy ↗
+                @uncommonmino ↗
               </span>
             </a>
 
@@ -957,7 +1015,8 @@
   </footer>
 
   <!-- Scripts -->
-  <script type="module" src="js/app.js?v=3.2.2"></script>
+  <script type="module" src="js/app.js?v=3.5.0"></script>
+  <script type="module" src="js/fx.js?v=3.5.0"></script>
 </body>
 
 </html>

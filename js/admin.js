@@ -23,16 +23,16 @@ import {
   orderBy, 
   serverTimestamp,
   isConfigured
-} from "./firebase-config.js?v=2.8.0";
+} from "./firebase-config.js?v=3.5.0";
 
-import { parseVideoUrl } from "./videoParser.js?v=2.8.0";
+import { parseVideoUrl } from "./videoParser.js?v=3.5.0";
 import {
   CATEGORIES,
   CATEGORY_VALUES,
   getVideoCategories,
   getSubCategory,
   cleanCategoryLabel
-} from "./categories.js?v=3.2.0";
+} from "./categories.js?v=3.5.0";
 
 // ============================================================================
 // STATE
@@ -419,7 +419,56 @@ function getVideoIssues(v) {
   return issues;
 }
 
+// Ready-made card copy for videos that went live without a description.
+// Applied only where the description is still empty, never over your own text.
+const SUGGESTED_DESCRIPTIONS = {
+  "EcwAmfC8dVDOKUALyg2u": "Second piece in the Siran jewelry collection series: an AI-assisted product spot made for vertical feeds.",
+  "z8UA8z5sWIjxwx5ONFe6": "Third cut of the Siran collection series, keeping one elegant look across the whole campaign.",
+  "LaWC4sG7l08skXvcMcVV": "AI-generated commercial reel for O'TAMO, the opening piece of a three-part vertical campaign.",
+  "qtqJ4CDulEl0gavSrsxh": "Second AI commercial in the O'TAMO series, carrying the campaign's visual style into a new scene.",
+  "uZPxTWSyAzPCLoGTRYnX": "Closing reel of the O'TAMO AI series: three vertical spots built on one consistent look.",
+  "WssZZJ3KGSADUxQcafxT": "Short, punchy microcopy reel for Pickles: one quick idea, cut tight for the feed.",
+  "MumJjXn4B19Y7SLCThAU": "Motion-graphics storytelling for Pickles, turning a simple message into an animated vertical story.",
+  "Xy5KQseEW7C4OGBj8iCY": "Special-offer promo for Jaz Store, with motion graphics that put the deal front and center.",
+  "XxkzesYLYQbpEtZZCQBT": "AI film for Pickles inspired by Home Alone: a nostalgic holiday scene built with generative tools."
+};
+
+function getPendingSuggestions(videos) {
+  return videos.filter(v => SUGGESTED_DESCRIPTIONS[v.id] && !(v.description || "").trim());
+}
+
+async function applySuggestedDescriptions() {
+  const pending = getPendingSuggestions(videosList);
+  if (!pending.length || !db) return;
+  if (!confirm(`Add ready-made descriptions to ${pending.length} video${pending.length === 1 ? "" : "s"} that have none? Your existing descriptions are not touched.`)) return;
+  try {
+    await Promise.all(pending.map(v =>
+      updateDoc(doc(db, "videos", v.id), {
+        description: SUGGESTED_DESCRIPTIONS[v.id],
+        updatedAt: serverTimestamp()
+      })
+    ));
+    showNotice(`Added descriptions to ${pending.length} videos.`, "success");
+    await fetchAdminVideos();
+  } catch (err) {
+    showNotice("Could not save descriptions: " + err.message, "error");
+  }
+}
+
+function renderSuggestionButton(videos) {
+  const btn = document.getElementById("apply-suggested-desc-btn");
+  if (!btn) return;
+  const n = getPendingSuggestions(videos).length;
+  btn.hidden = n === 0;
+  btn.textContent = `✨ Fill ${n} missing description${n === 1 ? "" : "s"}`;
+  if (!btn.dataset.bound) {
+    btn.dataset.bound = "1";
+    btn.addEventListener("click", applySuggestedDescriptions);
+  }
+}
+
 function renderHealthCheck(videos) {
+  renderSuggestionButton(videos);
   const listEl = document.getElementById("health-check-list");
   const statEl = document.getElementById("stat-health");
   const statSub = document.getElementById("stat-health-sub");
@@ -588,7 +637,7 @@ function initClientPickerActions() {
   // + New Client Pill Action
   if (btnNewClient) {
     btnNewClient.addEventListener("click", () => {
-      const name = prompt("Enter new Client / Brand Series name (e.g., Wagdys's, Siran, Sclinic, Jazz Store, Huwa):");
+      const name = prompt("Enter new Client / Brand Series name (e.g., Wagdys's, Siran, Sclinic, Jaz Store, Huwa):");
       if (name && name.trim()) {
         const cleanName = name.trim();
         sessionClients.add(cleanName);
